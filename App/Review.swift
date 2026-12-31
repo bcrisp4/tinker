@@ -16,18 +16,16 @@ struct Review: View {
     VStack(spacing: 0) {
       HStack {
         Text("Changes").font(.headline)
+        Text(
+          comparison == .session ? "Since \(session.workspace.base?.prefix(8) ?? "")" : "Since HEAD"
+        ).font(.callout).foregroundStyle(.secondary)
         Spacer()
         Button("Refresh", systemImage: "arrow.clockwise") { refresh += 1 }
           .labelStyle(.iconOnly).buttonStyle(HoverButton()).help("Refresh changes")
-      }.padding(.horizontal, 16).padding(.top, 14)
+      }.padding(.leading, 16).padding(.trailing, 8).padding(.top, 8)
       Picker("Compare", selection: $comparison) {
         ForEach(Comparison.allCases, id: \.self) { Text($0.rawValue) }
-      }.pickerStyle(.segmented).labelsHidden().padding(12)
-      Text(
-        comparison == .session ? "Since \(session.workspace.base?.prefix(8) ?? "")" : "Since HEAD"
-      )
-      .font(.callout).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
-      .padding(.bottom, 10)
+      }.pickerStyle(.segmented).labelsHidden().padding(.horizontal, 12).padding(.bottom, 12)
       Divider()
       if loading {
         Spacer()
@@ -37,17 +35,20 @@ struct Review: View {
         Text(error).textSelection(.enabled).padding()
         Spacer()
       } else if files.isEmpty {
-        ContentUnavailableView("No changes", systemImage: "checkmark.circle").frame(
-          maxWidth: .infinity, maxHeight: .infinity)
+        Text("No changes").foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         VStack(spacing: 0) {
           List(files, selection: $selected) { file in
             HStack {
-              Text(file.kind.rawValue).monospaced().bold().frame(width: 18)
               Text(verbatim: (file.previous.map { $0 + " → " } ?? "") + file.path).lineLimit(1)
                 .truncationMode(.middle)
-              Spacer()
-              if file.layer != .net { Text(file.layer.rawValue).font(.caption) }
+              Spacer(minLength: 0)
+              Text(file.kind.title).font(.callout).foregroundStyle(Color.primary.opacity(0.8))
+                .fixedSize()
+              if file.layer != .net {
+                Text(file.layer.rawValue).font(.callout).fixedSize()
+              }
             }.tag(file.id).help(file.path)
           }.listStyle(.plain).frame(height: min(170, CGFloat(files.count) * 30 + 20))
           Divider()
@@ -88,9 +89,23 @@ struct Review: View {
       var part = AttributedString(String(line) + "\n")
       if line.hasPrefix("+") { part.backgroundColor = Color.green.opacity(0.18) }
       if line.hasPrefix("-") { part.backgroundColor = Color.red.opacity(0.15) }
-      if line.hasPrefix("@@") { part.backgroundColor = Color.blue.opacity(0.12) }
+      if line.hasPrefix("@@") { part.backgroundColor = Color.accentColor.opacity(0.12) }
       result += part
     }
     return result
+  }
+}
+
+extension Change.Kind {
+  fileprivate var title: String {
+    switch self {
+    case .added: "Added"
+    case .modified: "Modified"
+    case .deleted: "Deleted"
+    case .renamed: "Renamed"
+    case .untracked: "Untracked"
+    case .conflict: "Conflict"
+    case .type: "Type changed"
+    }
   }
 }

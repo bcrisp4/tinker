@@ -7,7 +7,7 @@ jq -e '
   [.. | objects | select(.nodeType == "Test Case" and .result == "Passed") | .nodeIdentifier] |
   contains(["ConversationTests/testStopAndContinue()", "ConversationTests/testDirectConsentAndConnectionLoss()", "WorktreeTests/testParallelSessions()", "WorktreeTests/testSetupAndCleanup()"])
 ' "$run/tests.json" >/dev/null
-for state in Direct Streaming Complete Draft Hover Review Resumed Rename Configure EmptyChat; do
+for state in Chooser Direct Streaming Complete Draft Hover Review Resumed Rename Configure EmptyChat; do
   file=$(jq -er --arg prefix "ReviewedWindow-$state" '
     .[].attachments[] | select(.suggestedHumanReadableName | startswith($prefix)) | .exportedFileName
   ' "$run/windows/manifest.json")

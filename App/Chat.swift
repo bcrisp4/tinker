@@ -36,7 +36,7 @@ struct Chat: View {
           Label("Direct", systemImage: "exclamationmark.triangle")
             .help("Pi can run commands with your account's permissions.")
         } else {
-          Label("Offline demo", systemImage: "flask").fixedSize()
+          Text("Offline demo").foregroundStyle(secondaryText).fixedSize()
         }
         if session.workspace.base != nil && !session.record.removed {
           Button("Show changes", systemImage: "sidebar.right") { showChanges.toggle() }
@@ -101,10 +101,7 @@ struct Chat: View {
         }.padding(.horizontal, 16).padding(.top, 12)
       }
       if session.conversation.turns.isEmpty {
-        ContentUnavailableView(
-          "Ask Pi", systemImage: "text.bubble",
-          description: Text(session.workspace.path)
-        ).frame(maxWidth: .infinity, maxHeight: .infinity)
+        Spacer(minLength: 0)
       } else {
         transcript
       }
@@ -177,13 +174,14 @@ struct Chat: View {
           ForEach(session.conversation.turns) { turn in
             VStack(alignment: .leading, spacing: 12) {
               Text(verbatim: turn.prompt)
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+                .accessibilityLabel("You").accessibilityValue(turn.prompt)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
                 .frame(maxWidth: .infinity, alignment: .trailing)
-              Text("Pi").font(.headline).foregroundStyle(secondaryText)
               if !turn.reply.isEmpty {
-                Text(verbatim: turn.reply).lineSpacing(3).accessibilityIdentifier(
-                  "reply-\(turn.id)")
+                Text(verbatim: turn.reply).lineSpacing(3).accessibilityLabel("Pi")
+                  .accessibilityValue(turn.reply).accessibilityIdentifier(
+                    "reply-\(turn.id)")
               }
               switch turn.outcome {
               case .active:

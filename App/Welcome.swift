@@ -19,9 +19,7 @@ struct Welcome: View {
 
   private var chooser: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Image(systemName: "folder.badge.plus").font(.largeTitle).foregroundStyle(.tint)
-      Text("Choose a project").font(.largeTitle.weight(.semibold))
-      Text("Open a trusted folder to start a chat.").foregroundStyle(.secondary)
+      Text("Choose a trusted project").font(.title2.weight(.semibold))
       HStack {
         TextField(
           "Project folder", text: $entry, prompt: Text("Enter a folder path and press Return")
@@ -33,7 +31,6 @@ struct Welcome: View {
       if let error = library.error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
       if !library.projects.isEmpty {
         Divider()
-        Text("Projects").font(.headline)
         ScrollView {
           VStack(spacing: 4) {
             ForEach(library.projects, id: \.self) { path in
@@ -41,8 +38,7 @@ struct Welcome: View {
                 library.choose(path)
               } label: {
                 HStack {
-                  Image(systemName: "folder")
-                  Text(URL(fileURLWithPath: path).lastPathComponent)
+                  Text(URL(fileURLWithPath: path).lastPathComponent).lineLimit(1)
                   Spacer()
                   Text(verbatim: path).lineLimit(1).truncationMode(.middle).foregroundStyle(
                     .secondary)
@@ -56,83 +52,81 @@ struct Welcome: View {
   }
 
   private var draft: some View {
-    VStack(spacing: 0) {
+    VStack(alignment: .leading, spacing: 10) {
       HStack {
         Button {
           library.choose("")
         } label: {
           HStack {
-            Label(folder.lastPathComponent, systemImage: "folder").lineLimit(1).font(.headline)
+            Text(verbatim: folder.lastPathComponent).lineLimit(1).font(.headline)
             Image(systemName: "chevron.down").font(.caption)
           }
         }.buttonStyle(HoverButton()).help("Change project\n" + library.project)
           .accessibilityIdentifier("changeProject")
         Spacer()
-        Label(
-          demo ? "Offline demo" : "Direct", systemImage: demo ? "flask" : "exclamationmark.triangle"
+        if demo {
+          Text("Offline demo").foregroundStyle(.secondary)
+        } else {
+          Label("Direct", systemImage: "exclamationmark.triangle")
+        }
+      }
+      Composer(draft: $library.draft, direct: !demo, send: library.create)
+      if let repo = library.repository {
+        HStack(spacing: 6) {
+          Button {
+            options = true
+          } label: {
+            HStack(spacing: 7) {
+              Text(
+                library.newTree
+                  ? "New worktree from"
+                  : library.choice == repo.path ? "Current checkout" : "Existing worktree")
+              Text(
+                library.newTree
+                  ? library.base : URL(fileURLWithPath: library.choice).lastPathComponent
+              )
+              .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+              Image(systemName: "chevron.down").font(.caption)
+            }
+          }
+          .buttonStyle(HoverButton(emphasised: true))
+          .help("Worktree settings").accessibilityIdentifier("workspaceSettings")
+          .popover(isPresented: $options) {
+            WorkspaceOptions(library: library, repo: repo)
+          }
+          if library.newTree && !library.draft.isEmpty {
+            Text(
+              verbatim: "Branch "
+                + (library.branch.isEmpty ? library.proposedBranch : library.branch)
+            )
+            .font(.callout).foregroundStyle(Color.primary.opacity(0.8))
+            .textSelection(.enabled)
+          }
+          Spacer()
+        }
+        if library.newTree && repo.dirty {
+          Text("Uncommitted changes stay in the original checkout.").font(.callout)
+        }
+        if library.newTree && !library.preferences.setup.isEmpty {
+          Text(verbatim: "Run setup: " + library.preferences.setup).font(.callout.monospaced())
+            .textSelection(.enabled)
+        }
+        if !library.newTree {
+          Text("Pi will work directly in \(library.choice).").textSelection(.enabled)
+        }
+      }
+      if !demo {
+        Text(
+          "Pi and setup commands can use your account, access the network and change files outside this project. Tinker saves chats on this Mac."
         )
-      }.padding(.horizontal, 16).padding(.vertical, 10)
-      Divider()
-      Spacer()
-      VStack(alignment: .leading, spacing: 14) {
-        Text("What would you like to work on?").font(.title.weight(.semibold))
-        Composer(draft: $library.draft, direct: !demo, send: library.create)
-        if let repo = library.repository {
-          HStack(spacing: 6) {
-            Button {
-              options = true
-            } label: {
-              HStack(spacing: 7) {
-                Image(systemName: library.newTree ? "arrow.triangle.branch" : "folder")
-                Text(
-                  library.newTree
-                    ? "New worktree"
-                    : library.choice == repo.path ? "Current checkout" : "Existing worktree")
-                Text(
-                  library.newTree
-                    ? library.base : URL(fileURLWithPath: library.choice).lastPathComponent
-                )
-                .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                Image(systemName: "chevron.down").font(.caption)
-              }
-            }
-            .buttonStyle(HoverButton(emphasised: true))
-            .help("Worktree settings").accessibilityIdentifier("workspaceSettings")
-            .popover(isPresented: $options) {
-              WorkspaceOptions(library: library, repo: repo)
-            }
-            if library.newTree && !library.draft.isEmpty {
-              Text(verbatim: library.branch.isEmpty ? library.proposedBranch : library.branch)
-                .font(.callout.monospaced()).foregroundStyle(.secondary).lineLimit(1)
-                .truncationMode(.middle)
-            }
-            Spacer()
-          }
-          if library.newTree && repo.dirty {
-            Text("Uncommitted changes stay in the original checkout.").font(.callout)
-          }
-          if library.newTree && !library.preferences.setup.isEmpty {
-            Text(verbatim: "Run setup: " + library.preferences.setup).font(.callout.monospaced())
-              .textSelection(.enabled)
-          }
-          if !library.newTree {
-            Text("Pi will work directly in \(library.choice).").textSelection(.enabled)
-          }
-        }
-        if !demo {
-          Text(
-            "Sending starts a Direct session. Pi and setup commands can use your account, network and files outside this project. Chat is saved locally."
-          )
-          .font(.callout).foregroundStyle(Color.primary.opacity(0.8)).fixedSize(
-            horizontal: false, vertical: true
-          )
-          .accessibilityIdentifier("directNotice")
-        }
-        if library.creating { ProgressView("Preparing workspace").controlSize(.small) }
-        if let error = library.error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
-      }.frame(maxWidth: 660, alignment: .leading).padding(.horizontal, 32)
-      Spacer()
-    }
+        .font(.callout).foregroundStyle(Color.primary.opacity(0.8)).fixedSize(
+          horizontal: false, vertical: true
+        )
+        .accessibilityIdentifier("directNotice")
+      }
+      if library.creating { ProgressView("Preparing workspace").controlSize(.small) }
+      if let error = library.error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
+    }.frame(maxWidth: 660, alignment: .leading).padding(.horizontal, 32)
   }
 
   private func browse() {
@@ -181,7 +175,6 @@ private struct WorkspaceOptions: View {
         }
       }
       if library.newTree {
-
         Divider()
         Text("Project settings").font(.headline)
         WorktreeSettings(settings: $library.preferences)

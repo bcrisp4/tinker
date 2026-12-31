@@ -1,6 +1,6 @@
 # Developer guide
 
-[Start here](../README.md) · [Evidence guide](verification.md)
+[Start here](../README.md) · [Mac interface](interface.md) · [Evidence guide](verification.md)
 
 ## Setup
 

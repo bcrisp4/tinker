@@ -4,6 +4,7 @@
 |---|---|---|
 | Scope or user journeys | [Direction](docs/DIRECTION.md), [MVP](docs/MVP.md) | Future features have different acceptance criteria. |
 | State, I/O or access | [Architecture](docs/architecture.md), [Security](docs/security-model.md) | Keep decisions pure and Direct access explicit. |
+| Interface layout, copy or controls | [Mac interface](docs/interface.md) | Keep actions and access risks easy to recognise. |
 | UI, tests or tools | [Development](docs/tooling.md), [Verification](docs/verification.md) | The window can look correct while Pi is still working. |
 
 | After changing | Run | Reason |

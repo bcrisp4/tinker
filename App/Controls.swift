@@ -151,17 +151,22 @@ struct SessionRow: View {
             if renaming == session.id { renaming = nil }
           }
       } else {
+        let selected = library.selected?.id == session.id
+        let working = session.busy && !selected
         Button {
           library.selected = session
         } label: {
-          Label(
-            session.record.name,
-            systemImage: session.busy
-              ? "ellipsis.circle" : session.record.archived ? "archivebox" : "bubble.left"
-          )
-          .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+          Text(verbatim: session.record.name).lineLimit(1)
+            .padding(.leading, 8).padding(.trailing, working ? 22 : 0)
         }
-        .buttonStyle(HoverButton(row: true, selected: library.selected?.id == session.id))
+        .buttonStyle(HoverButton(row: true, selected: selected))
+        // A ProgressView inside the label changes the row's accessibility role to an indicator.
+        .overlay(alignment: .trailing) {
+          if working {
+            ProgressView().controlSize(.small).padding(.trailing, 8)
+              .allowsHitTesting(false).accessibilityHidden(true)
+          }
+        }
         .contextMenu {
           Button("Rename", systemImage: "pencil") { renaming = session.id }
           Button("Regenerate Name", systemImage: "arrow.triangle.2.circlepath") {
@@ -169,6 +174,7 @@ struct SessionRow: View {
           }.disabled(session.conversation.turns.isEmpty)
         }
         .accessibilityLabel(session.record.name)
+        .accessibilityValue(session.busy ? "Working" : "")
         .accessibilityIdentifier("session-" + session.record.name).help(session.workspace.path)
       }
       if let error { Text(error).font(.callout).foregroundStyle(.red) }

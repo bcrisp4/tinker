@@ -26,6 +26,7 @@ final class WorktreeTests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["Edited Alpha"].waitForExistence(timeout: 12), app.debugDescription)
     review(app, addition: "Alpha")
+    XCTAssertTrue(app.staticTexts["Modified"].exists, "Describe the edit beside README.md")
     send(app, "Wait for me")
     XCTAssertTrue(app.staticTexts["Waiting for your signal."].waitForExistence(timeout: 10))
     let add = app.buttons["newInProject-Demo Project"]
@@ -100,6 +101,8 @@ final class WorktreeTests: XCTestCase {
         app.debugDescription)
       XCTAssertTrue(app.buttons["send"].waitForExistence(timeout: 5))
     }
+    XCTAssertTrue(
+      app.staticTexts["Untracked"].firstMatch.exists, "Distinguish new files from edits")
     window(app, "Resumed")
     try checkFiles()
     send(app, "Fix keyboard focus")

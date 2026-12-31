@@ -14,6 +14,7 @@ final class ConversationTests: XCTestCase {
     defer { app.terminate() }
     let folder = app.textFields["project"]
     XCTAssertTrue(folder.waitForExistence(timeout: 5))
+    capture(app, "Chooser")
     folder.click()
     folder.typeText("/private/tmp/\(UUID().uuidString)")
     folder.typeKey(.return, modifierFlags: [])
