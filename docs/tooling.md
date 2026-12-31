@@ -24,6 +24,7 @@
 | `just check` | Run lint, runtime tests and a Debug build. |
 | `just secrets` | Scan staged changes and reachable history with redaction. Stage new files first. |
 | `just verify` | Run doctor, check, secret scans, Release build and the offline UI suite. |
+| `just verify-live` | [Opt in to a real model edit](verification.md#live-model-check). Runs one Direct prompt on the active desktop. May incur charges. |
 
 For a focused test run `mise exec -- scripts/test --filter stopRequiresConfirmation`. Use `just verify` before committing. Generated output lives under `.build/`, `Runtime/.build/` and `.artifacts/`. Xcode component warnings can affect other targets even when native Mac tests pass.
 

@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+run=$1
+shift
+echo "UI evidence: $run"
+bundle="$run/result.xcresult"
+status=0
+scripts/xcode "$@" -resultBundlePath "$bundle" > "$run/build.log" 2>&1 || status=$?
+if ! test -d "$bundle"; then tail -30 "$run/build.log"; exit 1; fi
+xcrun xcresulttool get test-results summary --path "$bundle" > "$run/summary.json"
+jq '{passedTests,failedTests,skippedTests,testFailures}' "$run/summary.json"
+if (( status )); then
+  tail -12 "$run/build.log"
+  exit "$status"
+fi
+jq -e '.passedTests > 0 and .failedTests == 0 and .skippedTests == 0' "$run/summary.json" >/dev/null
+xcrun xcresulttool export attachments --path "$bundle" --filter 'ReviewedWindow*' --output-path "$run/windows"
+xcrun xcresulttool get test-results tests --path "$bundle" > "$run/tests.json"

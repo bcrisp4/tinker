@@ -20,4 +20,6 @@ Click Start demo, send any message and press Stop when Pi starts waiting. Send a
 
 Run `just verify` on an available desktop. Run `just check` while using the Mac yourself. Prefix commands with `mise exec --` if mise is inactive in your shell.
 
+Use [`just verify-live`](docs/verification.md#live-model-check) to opt in to a real, unsandboxed Pi edit in a throwaway Git repo. It runs separately from normal verification and CI.
+
 [Developer guide](docs/tooling.md) · [Verification](docs/verification.md) · [Direction](docs/DIRECTION.md) · [Roadmap](docs/MVP.md) · [Trust boundaries](docs/security-model.md)

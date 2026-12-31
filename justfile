@@ -25,11 +25,11 @@ run mode="direct": build
     scripts/run {{quote(mode)}}
 
 format:
-    xcrun swift-format format -i -r App UITests Runtime/{Package.swift,Sources,Tests}
+    xcrun swift-format format -i -r App UITests LiveUITests Runtime/{Package.swift,Sources,Tests}
 
 lint:
-    xcrun swift-format lint --strict -r App UITests Runtime/{Package.swift,Sources,Tests}
-    swiftlint lint --strict --quiet App UITests Runtime/{Package.swift,Sources,Tests}
+    xcrun swift-format lint --strict -r App UITests LiveUITests Runtime/{Package.swift,Sources,Tests}
+    swiftlint lint --strict --quiet App UITests LiveUITests Runtime/{Package.swift,Sources,Tests}
     scripts/check-core
     shellcheck scripts/*
     actionlint .github/workflows/*.yml
@@ -54,3 +54,7 @@ check: lint test build
 
 # Includes interactive Mac tests. Requires the active desktop.
 verify: doctor check secrets release test-ui
+
+# Opt in to one unsandboxed Direct prompt with your configured Pi provider. May incur charges.
+verify-live:
+    scripts/verify-live

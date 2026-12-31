@@ -36,6 +36,15 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: PiGUI
+  PiGUILiveUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [LiveUITests]
+    dependencies:
+      - target: PiGUI
+    settings:
+      base:
+        TEST_TARGET_NAME: PiGUI
 schemes:
   PiGUI:
     build:
@@ -46,3 +55,14 @@ schemes:
       environmentVariables:
         PI_EXECUTABLE: "$(PI_EXECUTABLE)"
       targets: [PiGUIUITests]
+  PiGUILive:
+    build:
+      targets:
+        PiGUI: all
+        PiGUILiveUITests: [test]
+    test:
+      config: Release
+      environmentVariables:
+        PI_EXECUTABLE: "$(PI_EXECUTABLE)"
+        PI_GUI_LIVE_PROJECT: "$(PI_GUI_LIVE_PROJECT)"
+      targets: [PiGUILiveUITests]

@@ -32,6 +32,16 @@
 
 This proves cooperative cancellation in this tool. A Direct command can leave children running or complete external actions before Stop. The demo cannot prove provider authentication or model quality. Live checks require a separate decision about credentials, data exposure and cost.
 
+## Live model check
+
+Run `just verify-live` explicitly on an available Mac desktop with a working Pi account and default model. This uses the Release app and your normal Pi configuration. **Direct mode is unsandboxed.** The test sends a synthetic prompt and file contents to your provider. It can cost money. The temporary Git repo protects against accidental edits to your checkout but cannot contain the agent.
+
+1. The command creates a clean Git repo containing a checklist and a fresh random reference. XCUITest selects this folder, starts Direct mode and asks Pi to tick the first box and return the reference. The prompt omits the reference.
+2. The app must settle within 180 seconds and display the reference. The wording around it may vary. The runner checks the file byte for byte, Git status and the original commit after the app exits.
+3. The runner removes its temporary repo on exit. Inspect the printed `.artifacts/live.*/` directory for the diff, window capture, test results and build log. Keep them private.
+
+The live test has a separate Xcode scheme and test bundle. The default scheme, `just verify` and GitHub Actions use only offline tests. The live command refuses to run when `CI` or `GITHUB_ACTIONS` is set to a non-empty value.
+
 ## While away from the Mac
 
 XCUITest uses the Mac's foreground desktop. Leave an active, awake, logged-in and unlocked session on a physically secure Mac. Keep other input and UI jobs off that desktop. Prefer an isolated runner for longer absences. Do not disable the screen lock or grant broad accessibility permissions to the app. Resolve any first-run Apple authorisation prompts in person. No separate desktop-control plugin is required for these tests. Git signing and interactive provider logins may still need the user.
