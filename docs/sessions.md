@@ -21,7 +21,9 @@ Settings controls the default folder (`~/.tinker/worktrees`) and branch prefix (
 
 Tinker extracts a short title from the first message locally. New branches and worktree folders use that title. Repeated names get a suffix when the branch already exists. Check the branch preview before sending, especially if a prompt includes sensitive information. Branch names can become public when pushed.
 
-Click the pencil by the title or right-click a sidebar session to rename it. Type a name or choose Generate name for a suggestion from the latest prompt. Save changes the chat title only. The branch, workspace path and Pi history stay the same. No model request is made for naming.
+Right-click a session in the sidebar and choose Rename. Type in the row, press Return to save or Escape to cancel. The pencil beside the chat title opens the same editor.
+
+Choose Regenerate Name from the same menu to replace the title immediately using the latest prompt. Both actions change only the chat title. The branch, workspace path and Pi history stay the same. Naming runs locally without a model request.
 
 ## Review and finish
 

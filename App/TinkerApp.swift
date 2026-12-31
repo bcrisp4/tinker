@@ -66,7 +66,7 @@ private struct DefaultsView: View {
 private struct Browser: View {
   @Bindable var library: Library
   @State private var managing: Session?
-  @State private var renaming: Session?
+  @State private var renaming: String?
   @State private var showSidebar = true
   @State private var showChanges = true
 
@@ -78,7 +78,11 @@ private struct Browser: View {
     } else {
       HStack(spacing: 0) {
         if showSidebar {
-          sidebar.frame(width: 206).background(.bar)
+          ScrollViewReader { proxy in
+            sidebar.onChange(of: renaming, initial: true) {
+              if let renaming { proxy.scrollTo(renaming) }
+            }
+          }.frame(width: 206).background(.bar)
             .accessibilityElement(children: .contain).accessibilityLabel("Projects and sessions")
           Divider()
         }
@@ -87,7 +91,12 @@ private struct Browser: View {
             HStack(spacing: 0) {
               Chat(
                 session: session, library: library, showChanges: $showChanges,
-                manage: { managing = session }, rename: { renaming = session }
+                manage: { managing = session },
+                rename: {
+                  showSidebar = true
+                  library.showArchived = session.record.archived
+                  renaming = session.id
+                }
               )
               .frame(maxWidth: .infinity)
               if showChanges && session.workspace.base != nil && !session.record.removed {
@@ -107,7 +116,6 @@ private struct Browser: View {
         }
       }
       .disabled(library.managing)
-      .sheet(item: $renaming) { session in RenameSession(session: session) }
       .sheet(item: $managing) { session in
         Manage(library: library, session: session)
       }
@@ -143,21 +151,8 @@ private struct Browser: View {
               .buttonStyle(HoverButton(row: true)).accessibilityIdentifier("newInProject-" + title)
               .accessibilityLabel("New session in \(title)").help(project)
               ForEach(sessions) { session in
-                Button {
-                  library.selected = session
-                } label: {
-                  Label(
-                    session.record.name,
-                    systemImage: session.busy
-                      ? "ellipsis.circle" : session.record.archived ? "archivebox" : "bubble.left"
-                  )
-                  .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(HoverButton(row: true, selected: library.selected?.id == session.id))
-                .contextMenu { Button("Rename session...") { renaming = session } }
-                .accessibilityLabel(session.record.name)
-                .accessibilityIdentifier("session-" + session.record.name).help(
-                  session.workspace.path)
+                SessionRow(session: session, library: library, renaming: $renaming)
+                  .id(session.id)
               }
             }
           }

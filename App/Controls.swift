@@ -122,41 +122,66 @@ struct Composer: View {
   }
 }
 
-struct RenameSession: View {
+struct SessionRow: View {
   let session: Session
+  let library: Library
+  @Binding var renaming: String?
   @State private var title = ""
   @State private var error: String?
-  @Environment(\.dismiss) private var dismiss
   @FocusState private var editing: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      Text("Rename session").font(.title2.bold())
-      TextField("Session name", text: $title).accessibilityIdentifier("renameField")
-        .controlSize(.large).focused($editing)
-      if session.workspace.gitDirectory != nil {
-        Text("The branch and worktree will keep their names.").font(.callout)
+    VStack(alignment: .leading, spacing: 4) {
+      if renaming == session.id {
+        TextField("Session name", text: $title)
+          .accessibilityIdentifier("renameField")
+          .textFieldStyle(.roundedBorder).frame(height: 32).padding(.horizontal, 3)
+          .focused($editing)
+          .onAppear {
+            title = session.record.name
+            // The field must be attached to the window before it can become first responder.
+            DispatchQueue.main.async { editing = true }
+          }
+          .onSubmit { save(title) }
+          .onExitCommand { renaming = nil }
+          .onChange(of: editing) {
+            if !editing && renaming == session.id { save(title) }
+          }
+          .onDisappear {
+            if renaming == session.id { renaming = nil }
+          }
+      } else {
+        Button {
+          library.selected = session
+        } label: {
+          Label(
+            session.record.name,
+            systemImage: session.busy
+              ? "ellipsis.circle" : session.record.archived ? "archivebox" : "bubble.left"
+          )
+          .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(HoverButton(row: true, selected: library.selected?.id == session.id))
+        .contextMenu {
+          Button("Rename", systemImage: "pencil") { renaming = session.id }
+          Button("Regenerate Name", systemImage: "arrow.triangle.2.circlepath") {
+            save(SessionNaming.suggestion(for: session.conversation, current: session.record.name))
+          }.disabled(session.conversation.turns.isEmpty)
+        }
+        .accessibilityLabel(session.record.name)
+        .accessibilityIdentifier("session-" + session.record.name).help(session.workspace.path)
       }
-      if let error { Text(error).foregroundStyle(.red) }
-      HStack {
-        Button("Generate name", systemImage: "arrow.triangle.2.circlepath") {
-          title = SessionNaming.suggestion(for: session.conversation, current: title)
-          editing = true
-        }.help("Suggest a title from the latest message").disabled(
-          session.conversation.turns.isEmpty)
-        Spacer()
-        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-        Button("Save") {
-          do {
-            try session.rename(title)
-            dismiss()
-          } catch { self.error = error.localizedDescription }
-        }.keyboardShortcut(.defaultAction).disabled(title.allSatisfy(\.isWhitespace))
-      }
-    }.frame(width: 390).padding(24)
-      .onAppear {
-        title = session.record.name
-        editing = true
-      }
+      if let error { Text(error).font(.callout).foregroundStyle(.red) }
+    }
+  }
+
+  private func save(_ name: String) {
+    do {
+      try session.rename(name)
+      error = nil
+      if renaming == session.id { renaming = nil }
+    } catch {
+      self.error = error.localizedDescription
+    }
   }
 }
