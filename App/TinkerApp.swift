@@ -66,9 +66,9 @@ private struct DefaultsView: View {
 private struct Browser: View {
   @Bindable var library: Library
   @State private var managing: Session?
+  @State private var renaming: Session?
   @State private var showSidebar = true
   @State private var showChanges = true
-  var projects: [String] { Set(library.sessions.map { $0.workspace.project }).sorted() }
 
   var body: some View {
     if let error = library.fatalError {
@@ -87,7 +87,7 @@ private struct Browser: View {
             HStack(spacing: 0) {
               Chat(
                 session: session, library: library, showChanges: $showChanges,
-                manage: { managing = session }
+                manage: { managing = session }, rename: { renaming = session }
               )
               .frame(maxWidth: .infinity)
               if showChanges && session.workspace.base != nil && !session.record.removed {
@@ -107,6 +107,7 @@ private struct Browser: View {
         }
       }
       .disabled(library.managing)
+      .sheet(item: $renaming) { session in RenameSession(session: session) }
       .sheet(item: $managing) { session in
         Manage(library: library, session: session)
       }
@@ -120,10 +121,11 @@ private struct Browser: View {
       } label: {
         Label("New session", systemImage: "square.and.pencil").frame(
           maxWidth: .infinity, alignment: .leading)
-      }.accessibilityIdentifier("newSession").controlSize(.large).padding(12)
+      }.accessibilityIdentifier("newSession").buttonStyle(HoverButton(row: true, emphasised: true))
+        .padding(12)
       ScrollView {
         VStack(alignment: .leading, spacing: 6) {
-          ForEach(projects, id: \.self) { project in
+          ForEach(library.projects, id: \.self) { project in
             let sessions = library.sessions.filter {
               $0.workspace.project == project && $0.record.archived == library.showArchived
             }
@@ -136,10 +138,10 @@ private struct Browser: View {
                   Text(title).font(.headline).lineLimit(1).truncationMode(.middle)
                   Spacer()
                   Image(systemName: "plus")
-                }.foregroundStyle(Color.primary.opacity(0.85)).padding(.horizontal, 8).padding(
-                  .top, 8)
+                }.foregroundStyle(Color.primary.opacity(0.85))
               }
-              .buttonStyle(.plain).accessibilityLabel("New session in \(title)").help(project)
+              .buttonStyle(HoverButton(row: true)).accessibilityIdentifier("newInProject-" + title)
+              .accessibilityLabel("New session in \(title)").help(project)
               ForEach(sessions) { session in
                 Button {
                   library.selected = session
@@ -149,14 +151,11 @@ private struct Browser: View {
                     systemImage: session.busy
                       ? "ellipsis.circle" : session.record.archived ? "archivebox" : "bubble.left"
                   )
-                  .lineLimit(1).padding(8).frame(maxWidth: .infinity, alignment: .leading)
-                  .background(
-                    library.selected?.id == session.id ? Color.accentColor.opacity(0.16) : .clear,
-                    in: RoundedRectangle(cornerRadius: 9)
-                  )
-                  .contentShape(Rectangle())
+                  .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.plain).accessibilityLabel(session.record.name)
+                .buttonStyle(HoverButton(row: true, selected: library.selected?.id == session.id))
+                .contextMenu { Button("Rename session...") { renaming = session } }
+                .accessibilityLabel(session.record.name)
                 .accessibilityIdentifier("session-" + session.record.name).help(
                   session.workspace.path)
               }
@@ -174,7 +173,7 @@ private struct Browser: View {
           systemImage: library.showArchived ? "bubble.left" : "archivebox"
         )
         .frame(maxWidth: .infinity, alignment: .leading)
-      }.buttonStyle(.plain).padding(14)
+      }.buttonStyle(HoverButton(row: true)).padding(10)
     }.disabled(library.creating)
   }
 }

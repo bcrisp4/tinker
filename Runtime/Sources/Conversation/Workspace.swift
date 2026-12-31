@@ -39,7 +39,13 @@ public struct Workspace: Codable, Sendable {
 
   public static func slug(_ name: String) -> String {
     let words = name.lowercased().split { !$0.isLetter && !$0.isNumber }
-    return String(words.joined(separator: "-").prefix(64))
+    var result = ""
+    for character in words.joined(separator: "-").prefix(64) {
+      guard result.utf8.count + character.utf8.count <= 160 else { break }
+      result.append(character)
+    }
+    if result.last == "-" { result.removeLast() }
+    return result.isEmpty ? "chat" : result
   }
 
   public func removalBlocker(busy: Bool, shared: Bool, dirty: Bool) -> String? {
@@ -59,7 +65,7 @@ public struct Preferences: Codable, Sendable {
 
 public struct SessionRecord: Identifiable, Codable, Sendable {
   public let id: String
-  public let name: String
+  public var name: String
   public let workspace: Workspace
   public var conversation = Conversation()
   public var archived = false

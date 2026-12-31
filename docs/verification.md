@@ -26,9 +26,9 @@
 
 ## Current checks
 
-1. Run `just verify` from the checkout. It launches the built app. The direct-access test exercises invalid paths, the consent button and unexpected process exit with a harmless executable. The conversation test types a temporary project path, submits using Return, observes streamed text while Pi is still busy and presses Stop.
+1. Run `just verify` from the checkout. It launches the built app. The direct-access test exercises invalid paths, the Send Direct warning and button and unexpected process exit with a harmless executable. The conversation test types a temporary project path, submits using Return, observes streamed text while Pi is still busy and presses Stop.
 2. Check the separate receipts. A real Pi tool writes the submitted text into `started` in the selected directory and blocks until its cancellation signal fires. Only that signal permits `cancelled`. The test reads both files, checks the partial reply is retained and requires a second, unique message to come back through the same provider. The test deletes its temporary project on exit.
-3. The worktree test keeps Alpha busy while Beta edits the same file. It checks both versions and the pre-existing local draft independently. After relaunch, the provider reads the first prompt from each conversation. The test checks dirty removal refusal, archive and restore. A separate test fails setup, supplies the missing prerequisite, retries and removes the clean worktree.
+3. The worktree test checks the draft has no Pi history or worktree. It keeps Alpha busy while Beta edits the same file. It checks both versions and the pre-existing local draft independently. After relaunch, the provider reads the first prompt from each conversation. The test checks the manually edited and regenerated titles, dirty removal refusal, archive and restore. A separate test fails setup, supplies the missing prerequisite, retries, checks the empty chat and review headers stay at the top, and removes the clean worktree.
 4. Review the printed run directories. The Swift report is XML. UI output includes a build log, a private result bundle, summaries and selected window images. A green run requires all four named UI journeys, zero skips and the expected captures. The completed conversation gets a native accessibility audit. Inspect the windows for layout and legibility too.
 
 This proves cooperative cancellation in this tool. A Direct command can leave children running or complete external actions before Stop. The demo cannot prove provider authentication or model quality. Live checks require a separate decision about credentials, data exposure and cost.
@@ -46,7 +46,7 @@ The live test has a separate Xcode scheme and test bundle. The default scheme, `
 
 ## While away from the Mac
 
-XCUITest uses the Mac's foreground desktop. Leave an active, awake, logged-in and unlocked session on a physically secure Mac. Keep other input and UI jobs off that desktop. Prefer an isolated runner for longer absences. Do not disable the screen lock or grant broad accessibility permissions to the app. Resolve any first-run Apple authorisation prompts in person. No separate desktop-control plugin is required for these tests. Git signing and interactive provider logins may still need the user.
+XCUITest uses the Mac's foreground desktop. Leave an active, awake, logged-in and unlocked session on a physically secure Mac. Keep other input and UI jobs off that desktop. Prefer an isolated runner for longer absences. Do not disable the screen lock or grant broad accessibility permissions to the app. Approve Apple's Enable UI Automation prompt in person if it appears. The Mac may request authorisation again later. No separate desktop-control plugin is required for these tests. Git signing and interactive provider logins may still need the user.
 
 ## Keep the tests honest
 

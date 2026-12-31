@@ -12,21 +12,24 @@ final class ConversationTests: XCTestCase {
     app.launchArguments = ["-AppleInterfaceStyle", "Light"]
     app.launch()
     defer { app.terminate() }
-    let start = app.buttons["start"]
-    XCTAssertTrue(start.waitForExistence(timeout: 5))
-    XCTAssertEqual(start.label, "Start direct session")
-    XCTAssertFalse(start.isEnabled)
     let folder = app.textFields["project"]
+    XCTAssertTrue(folder.waitForExistence(timeout: 5))
     folder.click()
     folder.typeText("/private/tmp/\(UUID().uuidString)")
-    start.click()
+    folder.typeKey(.return, modifierFlags: [])
     XCTAssertTrue(app.staticTexts["Choose an existing folder."].waitForExistence(timeout: 3))
     folder.click()
     folder.typeKey("a", modifierFlags: .command)
     folder.typeText("/private/tmp")
-    XCTAssertFalse(app.textViews["prompt"].exists)
+    folder.typeKey(.return, modifierFlags: [])
+    XCTAssertTrue(app.staticTexts["directNotice"].waitForExistence(timeout: 5))
+    let send = app.buttons["send"]
+    XCTAssertEqual(send.label, "Send Direct")
+    XCTAssertFalse(send.isEnabled)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: state.appending(path: "history").path))
+    app.textViews["prompt"].typeText("Connection check")
     capture(app, "Direct")
-    start.click()
+    send.click()
     XCTAssertTrue(app.staticTexts["Direct"].waitForExistence(timeout: 5))
     XCTAssertTrue(
       app.staticTexts[
@@ -34,7 +37,7 @@ final class ConversationTests: XCTestCase {
       ].waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons["send"].exists)
     app.buttons["closeSession"].click()
-    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.textViews["prompt"].waitForExistence(timeout: 5))
   }
 
   @MainActor
@@ -55,7 +58,7 @@ final class ConversationTests: XCTestCase {
     XCTAssertTrue(folder.waitForExistence(timeout: 5), app.debugDescription)
     folder.click()
     folder.typeText(project.path)
-    app.buttons["start"].click()
+    folder.typeKey(.return, modifierFlags: [])
 
     let prompt = app.textViews["prompt"]
     XCTAssertTrue(prompt.waitForExistence(timeout: 5), app.debugDescription)

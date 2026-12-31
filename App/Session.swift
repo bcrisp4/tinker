@@ -31,7 +31,7 @@ final class Session: Identifiable {
     self.launch = launch
   }
 
-  func start() {
+  func prepare(submit: Bool = false) {
     guard !busy, !record.archived, !record.removed else { return }
     preparing = true
     error = nil
@@ -46,8 +46,9 @@ final class Session: Identifiable {
           try await git.validate(workspace)
         }
         try connect()
+        if submit { try dispatch() }
       } catch { self.error = error.localizedDescription }
-      revision += 1
+      if !conversation.busy { revision += 1 }
     }
   }
 
@@ -109,21 +110,26 @@ final class Session: Identifiable {
     guard !busy, record.setup == nil, !record.archived, !record.removed, error == nil,
       draft.contains(where: { !$0.isWhitespace })
     else { return }
-    preparing = true
-    Task {
-      defer { preparing = false }
-      do {
-        try await git.validate(workspace)
-        try connect()
-        var next = record
-        guard let command = next.conversation.send(draft) else { return }
-        // A crash between saving intent and dispatch must never cause an automatic retry.
-        try store.save(next)
-        record = next
-        draft = ""
-        connection?.send(command)
-      } catch { self.error = error.localizedDescription }
-    }
+    prepare(submit: true)
+  }
+
+  private func dispatch() throws {
+    var next = record
+    guard let command = next.conversation.send(draft) else { return }
+    // A crash between saving intent and dispatch must never cause an automatic retry.
+    try store.save(next)
+    record = next
+    draft = ""
+    connection?.send(command)
+  }
+
+  func rename(_ title: String) throws {
+    let value = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !value.isEmpty else { return }
+    var next = record
+    next.name = value
+    try store.save(next)
+    record = next
   }
 
   func stop() {

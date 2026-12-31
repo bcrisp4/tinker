@@ -9,24 +9,53 @@ final class WorktreeTests: XCTestCase {
     let app = try launch(root)
     defer { app.terminate() }
     let file = root.appending(path: "Demo Project/README.md")
-    start(app, name: "Alpha")
-    send(app, "Edit Alpha")
+    let prompt = app.textViews["prompt"]
+    XCTAssertTrue(
+      prompt.waitForExistence(timeout: 6),
+      "Selecting a project should open a chat without configuring a session")
+    XCTAssertFalse(app.buttons["send"].isEnabled)
+    prompt.typeText("Edit Alpha")
+    window(app, "Draft")
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: root.appending(path: "state/worktrees").path))
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: root.appending(path: "state/history").path))
+    app.typeKey(.return, modifierFlags: [])
+    XCTAssertTrue(
+      app.staticTexts["tinker/edit-alpha"].waitForExistence(timeout: 8), app.debugDescription)
     XCTAssertTrue(
       app.staticTexts["Edited Alpha"].waitForExistence(timeout: 12), app.debugDescription)
     review(app, addition: "Alpha")
     send(app, "Wait for me")
     XCTAssertTrue(app.staticTexts["Waiting for your signal."].waitForExistence(timeout: 10))
-    app.buttons["newSession"].click()
-    start(app, name: "Beta")
+    let add = app.buttons["newInProject-Demo Project"]
+    XCTAssertGreaterThanOrEqual(add.frame.height, 30)
+    app.buttons["newSession"].hover()
+    let resting = try background(of: add)
+    add.hover()
+    window(app, "Hover")
+    XCTAssertNotEqual(
+      try background(of: add), resting, "The project row must visibly highlight under the pointer")
+    add.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.45)).click()
+    XCTAssertTrue(app.buttons["workspaceSettings"].waitForExistence(timeout: 6))
     send(app, "Edit Beta")
     XCTAssertTrue(app.staticTexts["Edited Beta"].waitForExistence(timeout: 12))
     review(app, addition: "Beta")
+    XCTAssertTrue(app.staticTexts["tinker/edit-beta"].exists)
     window(app, "Review")
-    app.buttons["session-Alpha"].click()
+    app.buttons["editTitle"].click()
+    let title = app.textFields["renameField"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    title.click()
+    title.typeKey("a", modifierFlags: .command)
+    title.typeText("Manual title")
+    app.buttons["Save"].click()
+    XCTAssertTrue(app.buttons["session-Manual title"].waitForExistence(timeout: 5))
+    app.buttons["session-Edit Alpha"].click()
     XCTAssertTrue(app.buttons["stop"].waitForExistence(timeout: 5))
     app.buttons["stop"].click()
     XCTAssertTrue(app.staticTexts["Stopped"].waitForExistence(timeout: 8))
-    app.buttons["session-Beta"].click()
+    app.buttons["session-Manual title"].click()
 
     let trees = try FileManager.default.contentsOfDirectory(
       at: root.appending(path: "state/worktrees"), includingPropertiesForKeys: nil)
@@ -38,7 +67,7 @@ final class WorktreeTests: XCTestCase {
       XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Local draft\n")
       for name in ["Alpha", "Beta"] {
         let checkout = try XCTUnwrap(
-          checkouts.first { $0.lastPathComponent.hasPrefix(name.lowercased() + "-") })
+          checkouts.first { $0.lastPathComponent.hasPrefix("edit-" + name.lowercased() + "-") })
         XCTAssertEqual(
           try String(contentsOf: checkout.appending(path: "README.md"), encoding: .utf8),
           "Original\n\(name)\n")
@@ -47,8 +76,10 @@ final class WorktreeTests: XCTestCase {
     try checkFiles()
     app.terminate()
     app.launch()
+    XCTAssertTrue(app.buttons["session-Manual title"].waitForExistence(timeout: 6))
+    XCTAssertTrue(app.staticTexts["tinker/edit-beta"].exists)
     for name in ["Beta", "Alpha"] {
-      if name == "Alpha" { app.buttons["session-Alpha"].click() }
+      if name == "Alpha" { app.buttons["session-Edit Alpha"].click() }
       XCTAssertTrue(
         app.staticTexts["Edited \(name)"].waitForExistence(timeout: 8), app.debugDescription)
       review(app, addition: name)
@@ -60,9 +91,23 @@ final class WorktreeTests: XCTestCase {
     }
     window(app, "Resumed")
     try checkFiles()
-    archiveAndRestore(app, name: "Alpha")
+    send(app, "Fix keyboard focus")
+    XCTAssertTrue(app.staticTexts["Received Fix keyboard focus"].waitForExistence(timeout: 8))
+    app.buttons["editTitle"].click()
+    app.buttons["Generate name"].click()
+    XCTAssertEqual(title.value as? String, "Fix keyboard focus")
+    window(app, "Rename")
+    app.buttons["Save"].click()
+    XCTAssertTrue(app.buttons["session-Fix keyboard focus"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["tinker/edit-alpha"].exists)
+    archiveAndRestore(app, name: "Fix keyboard focus")
     review(app, addition: "Alpha")
     try checkFiles()
+  }
+
+  @MainActor private func background(of button: XCUIElement) throws -> NSColor {
+    let pixels = try XCTUnwrap(NSBitmapImageRep(data: button.screenshot().pngRepresentation))
+    return try XCTUnwrap(pixels.colorAt(x: pixels.pixelsWide / 2, y: 4))
   }
 
   @MainActor func testSetupAndCleanup() throws {
@@ -71,14 +116,19 @@ final class WorktreeTests: XCTestCase {
     defer { try? FileManager.default.removeItem(at: root) }
     let app = try launch(root)
     defer { app.terminate() }
-    XCTAssertTrue(app.textFields["sessionName"].waitForExistence(timeout: 6))
-    app.buttons["Project settings"].click()
+    let options = app.buttons["workspaceSettings"]
+    XCTAssertTrue(options.waitForExistence(timeout: 6))
+    XCTAssertGreaterThanOrEqual(options.frame.height, 30)
+    options.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).click()
     let setup = app.textFields["setup"]
     XCTAssertTrue(setup.waitForExistence(timeout: 4), app.debugDescription)
     setup.click()
     setup.typeText("echo Preparing && test -f ready")
     window(app, "Configure")
-    app.buttons["start"].click()
+    app.buttons["Done"].click()
+    app.textViews["prompt"].click()
+    app.textViews["prompt"].typeText("Review changes")
+    app.buttons["send"].click()
     XCTAssertTrue(app.buttons["Retry setup"].waitForExistence(timeout: 8), app.debugDescription)
     XCTAssertFalse(app.textViews["prompt"].exists)
     let projects = try FileManager.default.contentsOfDirectory(
@@ -90,12 +140,21 @@ final class WorktreeTests: XCTestCase {
     try Data().write(to: receipt)
     app.buttons["Retry setup"].click()
     XCTAssertTrue(app.textViews["prompt"].waitForExistence(timeout: 8), app.debugDescription)
+    XCTAssertEqual(app.textViews["prompt"].value as? String, "Review changes")
     try FileManager.default.removeItem(at: receipt)
+    app.buttons["Refresh"].click()
+    XCTAssertTrue(app.staticTexts["No changes"].waitForExistence(timeout: 8))
+    window(app, "EmptyChat")
+    let frame = app.windows.firstMatch.frame
+    XCTAssertLessThan(app.buttons["sessionMenu"].frame.minY - frame.minY, 100)
+    XCTAssertLessThan(app.staticTexts["Changes"].frame.minY - frame.minY, 100)
+    XCTAssertLessThan(frame.maxY - app.textViews["prompt"].frame.maxY, 80)
     manage(app)
     app.checkBoxes["Remove this clean worktree"].click()
     app.checkBoxes["Also delete the merged branch"].click()
     app.buttons["Archive"].click()
-    XCTAssertTrue(app.textFields["project"].waitForExistence(timeout: 8), app.debugDescription)
+    XCTAssertTrue(
+      app.buttons["workspaceSettings"].waitForExistence(timeout: 8), app.debugDescription)
     XCTAssertFalse(FileManager.default.fileExists(atPath: tree.path))
     XCTAssertTrue(
       app.staticTexts["Run setup: echo Preparing && test -f ready"].waitForExistence(timeout: 5))
@@ -123,6 +182,7 @@ final class WorktreeTests: XCTestCase {
     XCTAssertTrue(path.waitForExistence(timeout: 6))
     path.click()
     path.typeText(project.path)
+    path.typeKey(.return, modifierFlags: [])
     return app
   }
 

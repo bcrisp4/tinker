@@ -2,20 +2,6 @@ import XCTest
 
 extension XCTestCase {
   @MainActor
-  func start(_ app: XCUIApplication, name: String) {
-    let field = app.textFields["sessionName"]
-    XCTAssertTrue(field.waitForExistence(timeout: 8), "A Git project should offer a named session")
-    field.click()
-    field.typeText(name)
-    XCTAssertTrue(app.popUpButtons["workspace"].exists)
-    app.buttons["start"].click()
-    XCTAssertTrue(
-      app.staticTexts["tinker/" + name.lowercased()].waitForExistence(timeout: 8),
-      app.debugDescription)
-    XCTAssertTrue(app.textViews["prompt"].waitForExistence(timeout: 8))
-  }
-
-  @MainActor
   func send(_ app: XCUIApplication, _ text: String) {
     let prompt = app.textViews["prompt"]
     XCTAssertTrue(prompt.waitForExistence(timeout: 8), app.debugDescription)

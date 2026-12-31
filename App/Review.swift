@@ -18,7 +18,7 @@ struct Review: View {
         Text("Changes").font(.headline)
         Spacer()
         Button("Refresh", systemImage: "arrow.clockwise") { refresh += 1 }
-          .labelStyle(.iconOnly).buttonStyle(.plain).help("Refresh changes")
+          .labelStyle(.iconOnly).buttonStyle(HoverButton()).help("Refresh changes")
       }.padding(.horizontal, 16).padding(.top, 14)
       Picker("Compare", selection: $comparison) {
         ForEach(Comparison.allCases, id: \.self) { Text($0.rawValue) }
@@ -37,7 +37,8 @@ struct Review: View {
         Text(error).textSelection(.enabled).padding()
         Spacer()
       } else if files.isEmpty {
-        ContentUnavailableView("No changes", systemImage: "checkmark.circle")
+        ContentUnavailableView("No changes", systemImage: "checkmark.circle").frame(
+          maxWidth: .infinity, maxHeight: .infinity)
       } else {
         VStack(spacing: 0) {
           List(files, selection: $selected) { file in
@@ -57,6 +58,7 @@ struct Review: View {
         }
       }
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .task(id: "\(comparison.rawValue):\(session.revision):\(refresh)") {
       error = nil
       loading = true

@@ -7,7 +7,7 @@ struct Chat: View {
   let library: Library
   @Binding var showChanges: Bool
   let manage: () -> Void
-  @FocusState private var composing: Bool
+  let rename: () -> Void
   @State private var actions = false
   @State private var error: String?
 
@@ -16,9 +16,15 @@ struct Chat: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      HStack(spacing: 12) {
+      HStack(spacing: 6) {
         VStack(alignment: .leading, spacing: 3) {
-          Text(session.record.name).font(.headline).lineLimit(1)
+          Button(action: rename) {
+            HStack(spacing: 5) {
+              Text(verbatim: session.record.name).font(.headline).lineLimit(1)
+              Image(systemName: "pencil").font(.caption)
+            }
+          }.buttonStyle(HoverButton(compact: true))
+            .help("Rename session").accessibilityIdentifier("editTitle")
           Label(
             session.workspace.branch ?? folder.lastPathComponent,
             systemImage: session.workspace.gitDirectory == nil ? "folder" : "arrow.triangle.branch"
@@ -39,7 +45,7 @@ struct Chat: View {
         Button("Session actions", systemImage: "ellipsis.circle") { actions = true }
           .labelStyle(.iconOnly).accessibilityIdentifier("sessionMenu").help("Session actions")
           .popover(isPresented: $actions) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
               if !session.record.removed {
                 Text(folder.path).lineLimit(3).truncationMode(.middle).font(.callout).textSelection(
                   .enabled)
@@ -73,15 +79,17 @@ struct Chat: View {
                 manage()
               }
               .disabled(session.busy).accessibilityIdentifier("manage")
-            }.buttonStyle(.plain).frame(width: 230, alignment: .leading).padding(16)
+            }.buttonStyle(HoverButton(row: true)).frame(width: 230, alignment: .leading).padding(12)
           }
-        Button("Close") {
+        Button("Close session", systemImage: "xmark") {
           session.close()
           library.new(session.workspace.project)
         }
-        .disabled(session.busy).accessibilityIdentifier("closeSession")
+        .labelStyle(.iconOnly).help("Close session").disabled(session.busy).accessibilityIdentifier(
+          "closeSession")
       }
-      .padding(.horizontal, 16).padding(.vertical, 12)
+      .buttonStyle(HoverButton())
+      .padding(.horizontal, 12).padding(.vertical, 8)
       Divider()
       if !session.record.setupLog.isEmpty {
         DisclosureGroup("Setup output") {
@@ -95,17 +103,15 @@ struct Chat: View {
       if session.conversation.turns.isEmpty {
         ContentUnavailableView(
           "Ask Pi", systemImage: "text.bubble",
-          description: Text(session.workspace.path))
+          description: Text(session.workspace.path)
+        ).frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         transcript
       }
       if let error { Text(error).foregroundStyle(.red) }
       controls.padding(20).frame(maxWidth: 840)
     }
-    .onAppear { composing = true }
-    .onChange(of: session.conversation.phase) { _, phase in if phase == .ready { composing = true }
-    }
-    .onChange(of: session.preparing) { if !session.preparing { composing = true } }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
   }
 
   @ViewBuilder private var controls: some View {
@@ -127,10 +133,18 @@ struct Chat: View {
       VStack {
         Text(session.error ?? "Setup incomplete. Review before retrying.").textSelection(.enabled)
         if let command = session.record.setup { Text(verbatim: command).monospaced() }
-        Button(session.record.setup != nil ? "Retry setup" : "Try again") { session.start() }
+        Button(session.record.setup != nil ? "Retry setup" : "Try again") { session.prepare() }
       }
     } else {
-      composer.disabled(session.preparing)
+      if case .disconnected(let message) = session.conversation.phase {
+        Label(message, systemImage: "exclamationmark.triangle").textSelection(.enabled)
+      } else {
+        Composer(
+          draft: $session.draft, phase: session.conversation.phase, send: session.send,
+          stop: session.stop
+        )
+        .disabled(session.preparing)
+      }
     }
   }
 
@@ -208,49 +222,4 @@ struct Chat: View {
     }
   }
 
-  @ViewBuilder private var composer: some View {
-    if case .disconnected(let message) = session.conversation.phase {
-      Label(message, systemImage: "exclamationmark.triangle").textSelection(.enabled)
-    } else {
-      HStack(spacing: 12) {
-        TextEditor(text: $session.draft)
-          .scrollContentBackground(.hidden)
-          .frame(height: session.draft.contains("\n") ? 88 : 24)
-          .accessibilityIdentifier("prompt")
-          .accessibilityLabel("Message Pi")
-          .focused($composing)
-          .font(.system(size: 15))
-          .overlay(alignment: .leading) {
-            if session.draft.isEmpty {
-              Text("Message Pi").font(.system(size: 15)).foregroundStyle(secondaryText)
-                .padding(.leading, 5).allowsHitTesting(false).accessibilityHidden(true)
-            }
-          }
-          .onKeyPress(keys: [.return]) { press in
-            if press.modifiers.contains(.shift) { return .ignored }
-            session.send()
-            return .handled
-          }
-        if session.conversation.phase == .ready {
-          Button("Send", systemImage: "arrow.up.circle.fill") { session.send() }
-            .labelStyle(.iconOnly).buttonStyle(.plain).font(.title)
-            .foregroundStyle(.tint)
-            .accessibilityIdentifier("send")
-            .disabled(session.draft.allSatisfy(\.isWhitespace))
-        } else {
-          Button("Stop", systemImage: "stop.fill") { session.stop() }
-            .accessibilityIdentifier("stop")
-            .keyboardShortcut(.cancelAction)
-            .disabled(session.conversation.phase == .stopping)
-        }
-      }
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("Message composer")
-      .padding(.leading, 16).padding(.trailing, 10)
-      .padding(.vertical, 12)
-      .background(.background, in: RoundedRectangle(cornerRadius: 16))
-      .overlay(
-        RoundedRectangle(cornerRadius: 16).stroke(composing ? Color.accentColor : Color.secondary))
-    }
-  }
 }

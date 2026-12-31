@@ -1,0 +1,162 @@
+import Conversation
+import SwiftUI
+
+struct HoverButton: ButtonStyle {
+  var row = false
+  var compact = false
+  var selected = false
+  var emphasised = false
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .padding(.horizontal, compact ? 2 : 8)
+      .frame(
+        minWidth: 32, maxWidth: row ? .infinity : nil, minHeight: compact ? 26 : 32,
+        alignment: row ? .leading : .center
+      )
+      .modifier(
+        ControlHighlight(
+          selected: selected, emphasised: emphasised, pressed: configuration.isPressed))
+  }
+}
+
+private struct ControlHighlight: ViewModifier {
+  let selected: Bool
+  let emphasised: Bool
+  let pressed: Bool
+  @Environment(\.isEnabled) private var enabled
+  @State private var hovering = false
+
+  func body(content: Content) -> some View {
+    content
+      .background {
+        RoundedRectangle(cornerRadius: 8).fill(
+          selected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(emphasised ? 0.07 : 0))
+        RoundedRectangle(cornerRadius: 8).fill(
+          Color.primary.opacity(pressed ? 0.18 : (hovering && enabled) ? 0.11 : 0))
+      }
+      .contentShape(Rectangle())
+      .background { HoverRegion(active: $hovering).accessibilityHidden(true) }
+      .opacity(enabled ? 1 : 0.5)
+  }
+}
+
+// The button label's SwiftUI hover handlers can miss mouse entry on macOS.
+private struct HoverRegion: NSViewRepresentable {
+  @Binding var active: Bool
+
+  func makeNSView(context: Context) -> Region { Region() }
+
+  func updateNSView(_ view: Region, context: Context) { view.active = $active }
+
+  final class Region: NSView {
+    var active: Binding<Bool>?
+
+    override init(frame frameRect: NSRect) {
+      super.init(frame: frameRect)
+      addTrackingArea(
+        NSTrackingArea(
+          rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseEnteredAndExited],
+          owner: self, userInfo: nil))
+    }
+    required init?(coder: NSCoder) { nil }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func mouseEntered(with event: NSEvent) { active?.wrappedValue = true }
+    override func mouseExited(with event: NSEvent) { active?.wrappedValue = false }
+  }
+}
+
+struct Composer: View {
+  @Binding var draft: String
+  var phase: Conversation.Phase = .ready
+  var direct = false
+  let send: () -> Void
+  var stop: () -> Void = {}
+  @FocusState private var composing: Bool
+
+  var body: some View {
+    HStack(alignment: .bottom, spacing: 10) {
+      TextEditor(text: $draft)
+        .scrollContentBackground(.hidden)
+        .font(.system(size: 15))
+        .frame(height: draft.contains("\n") || draft.count > 56 ? 90 : 26)
+        .padding(.vertical, 3)
+        .accessibilityIdentifier("prompt")
+        .accessibilityLabel("Message Pi")
+        .focused($composing)
+        .overlay(alignment: .topLeading) {
+          if draft.isEmpty {
+            Text("Message Pi").font(.system(size: 15)).foregroundStyle(Color.primary.opacity(0.8))
+              .padding(.leading, 5).padding(.top, 3).allowsHitTesting(false).accessibilityHidden(
+                true)
+          }
+        }
+        .onKeyPress(keys: [.return]) { press in
+          if press.modifiers.contains(.shift) { return .ignored }
+          if phase == .ready { send() }
+          return .handled
+        }
+      if phase == .ready {
+        Button(action: send) {
+          if direct {
+            Label("Send Direct", systemImage: "arrow.up.circle.fill").fixedSize()
+          } else {
+            Label("Send", systemImage: "arrow.up.circle.fill").labelStyle(.iconOnly).font(.title)
+          }
+        }.buttonStyle(HoverButton()).foregroundStyle(.tint).help("Send (Return)")
+          .accessibilityIdentifier("send")
+          .disabled(draft.allSatisfy(\.isWhitespace))
+      } else {
+        Button("Stop", systemImage: "stop.fill", action: stop).controlSize(.large)
+          .accessibilityIdentifier("stop").keyboardShortcut(.cancelAction).disabled(
+            phase == .stopping)
+      }
+    }
+    .accessibilityElement(children: .contain).accessibilityLabel("Message composer")
+    .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 9)
+    .background(.background, in: RoundedRectangle(cornerRadius: 16))
+    .overlay(
+      RoundedRectangle(cornerRadius: 16).stroke(composing ? Color.accentColor : Color.secondary)
+    )
+    .onAppear { composing = true }
+    .onChange(of: phase) { if phase == .ready { composing = true } }
+  }
+}
+
+struct RenameSession: View {
+  let session: Session
+  @State private var title = ""
+  @State private var error: String?
+  @Environment(\.dismiss) private var dismiss
+  @FocusState private var editing: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text("Rename session").font(.title2.bold())
+      TextField("Session name", text: $title).accessibilityIdentifier("renameField")
+        .controlSize(.large).focused($editing)
+      if session.workspace.gitDirectory != nil {
+        Text("The branch and worktree will keep their names.").font(.callout)
+      }
+      if let error { Text(error).foregroundStyle(.red) }
+      HStack {
+        Button("Generate name", systemImage: "arrow.triangle.2.circlepath") {
+          title = SessionNaming.suggestion(for: session.conversation, current: title)
+          editing = true
+        }.help("Suggest a title from the latest message").disabled(
+          session.conversation.turns.isEmpty)
+        Spacer()
+        Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button("Save") {
+          do {
+            try session.rename(title)
+            dismiss()
+          } catch { self.error = error.localizedDescription }
+        }.keyboardShortcut(.defaultAction).disabled(title.allSatisfy(\.isWhitespace))
+      }
+    }.frame(width: 390).padding(24)
+      .onAppear {
+        title = session.record.name
+        editing = true
+      }
+  }
+}

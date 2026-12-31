@@ -10,7 +10,7 @@ final class Library {
   var sessions: [Session] = []
   var selected: Session?
   var path = ""
-  var name = ""
+  var draft = ""
   var repository: Repository?
   var choice = ""
   var base = ""
@@ -23,16 +23,16 @@ final class Library {
   var inspecting = false
   var managing = false
   var showArchived = false
-  private var project = ""
+  private(set) var project = ""
 
   var sessionsInUse: Bool { creating || managing || sessions.contains { $0.busy } }
   var newTree: Bool { repository != nil && choice.isEmpty }
-  var title: String {
-    let value = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    if !value.isEmpty { return value }
-    return "Session \(sessions.filter { $0.workspace.project == project }.count+1)"
+  var projects: [String] { Set(sessions.map { $0.workspace.project }).sorted() }
+  var title: String { SessionNaming.title(draft) }
+  var proposedBranch: String {
+    SessionNaming.branch(
+      title: title, prefix: preferences.prefix, existing: repository?.branches ?? [])
   }
-  var proposedBranch: String { preferences.prefix + Workspace.slug(title) }
 
   init() {
     do {
@@ -66,11 +66,15 @@ final class Library {
     base = ""
     preferences = defaults
     inspecting = false
+    guard !raw.isEmpty else { return }
     let expanded = (raw as NSString).expandingTildeInPath
     var directory: ObjCBool = false
     guard expanded.hasPrefix("/"),
       FileManager.default.fileExists(atPath: expanded, isDirectory: &directory), directory.boolValue
-    else { return }
+    else {
+      error = "Choose an existing folder."
+      return
+    }
     let folder = URL(fileURLWithPath: expanded, isDirectory: true).resolvingSymlinksInPath().path
     if let home = launch.demoHome,
       folder
@@ -94,7 +98,9 @@ final class Library {
   }
 
   func create() {
-    guard !creating, !inspecting, let store else { return }
+    guard !creating, !inspecting, let store, draft.contains(where: { !$0.isWhitespace }) else {
+      return
+    }
     guard !project.isEmpty,
       project
         == URL(fileURLWithPath: (path as NSString).expandingTildeInPath).resolvingSymlinksInPath()
@@ -104,6 +110,7 @@ final class Library {
       return
     }
     let id = UUID().uuidString.lowercased()
+    let prompt = draft
     let title = self.title
     let branch = branch.isEmpty ? proposedBranch : branch
     let setup = newTree && !preferences.setup.isEmpty ? preferences.setup : nil
@@ -131,7 +138,9 @@ final class Library {
         sessions.insert(session, at: 0)
         selected = session
         showArchived = false
-        session.start()
+        draft = ""
+        session.draft = prompt
+        session.prepare(submit: true)
         let saved = try store.preferences(for: project)
         if newTree,
           preferences.root != defaults.root || preferences.prefix != defaults.prefix
@@ -153,7 +162,13 @@ final class Library {
 
   func new(_ project: String = "") {
     selected = nil
-    name = ""
+    draft = ""
+    choose(project)
+  }
+
+  func choose(_ project: String) {
+    if path == project, !self.project.isEmpty { return }
+    self.project = ""
     path = project
     error = nil
   }

@@ -6,7 +6,7 @@
 
 1. Select Xcode 27.3 (27C47) on an Apple Silicon Mac. Complete Xcode's first launch in person if prompted. The app targets macOS 14 or later. Other OS versions need separate verification.
 2. Review and trust `mise.toml`, run `mise install`, then `mise exec -- just doctor`. The tool list includes Pi, XcodeGen, just, SwiftLint, ShellCheck, actionlint, zizmor, jq and Gitleaks. Xcode supplies Swift 6, swift-format and XCTest.
-3. Use a dedicated Git worktree per change. Run setup there too. Each checkout generates its own Xcode project, SwiftPM build, DerivedData and evidence. Keep the app and tests from different worktrees off the same desktop at the same time. They share a bundle ID.
+3. Use a dedicated Git worktree per change. Run setup there too. Each checkout generates its own Xcode project, SwiftPM build, DerivedData and evidence. The UI suites use a separate app bundle ID so launching a test leaves an open development session alone. Run one UI suite at a time on the desktop.
 
 ## Commands
 

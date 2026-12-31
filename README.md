@@ -12,13 +12,13 @@ mise install
 mise exec -- just run demo
 ```
 
-Click Start demo, send `Wait for me` and press Stop when Pi starts waiting. Send a second message. Pi echoes it. This two-message demo uses real Pi, a scripted provider and a temporary folder. No sign-in needed.
+Send `Wait for me` and press Stop when Pi starts waiting. Send a second message. Pi echoes it. This two-message demo uses real Pi, a scripted provider and a temporary folder. No sign-in needed.
 
 **Direct mode is unsandboxed.** Use `just run` only with a trusted folder and a configured Pi account. Pi can run commands with your permissions, access files outside the project and send data to your provider. Model use may incur charges.
 
 ## Work on a project
 
-1. Run `just run`. Select the root of a trusted checkout. Name the session and check its starting branch. Click Start direct session.
+1. Run `just run`. Select the root of a trusted checkout. Type a message and press Return to start a Direct session. Adjust the worktree settings below the message first if needed.
 2. Review the diff in Changes. Session shows the net changes since the starting commit. Working shows staged, unstaged and untracked files.
 3. Use the session menu to open the worktree in an editor or terminal. Ask Pi to commit, push or open a PR when ready. These actions use your local tools and credentials.
 4. Close the session to keep it in the sidebar. Archive it to hide it. Worktrees and branches stay on disk unless you explicitly select cleanup.

@@ -26,22 +26,24 @@ final class LiveConversation: XCTestCase {
     folder.click()
     folder.typeText(path)
     XCTAssertEqual(folder.value as? String, path)
-    XCTAssertEqual(app.buttons["start"].label, "Start direct session")
+    folder.typeKey(.return, modifierFlags: [])
     let examples = [
       ("Alpha", "Confirm integration", String(UUID().uuidString.prefix(8))),
       ("Beta", "Publish release", String(UUID().uuidString.prefix(8))),
     ]
     for (name, item, marker) in examples {
       if name == "Beta" { app.buttons["newSession"].click() }
-      start(app, name: name)
+      XCTAssertTrue(app.buttons["workspaceSettings"].waitForExistence(timeout: 8))
+      XCTAssertEqual(app.buttons["send"].label, "Send Direct")
       XCTAssertTrue(app.staticTexts["Direct"].exists)
       let request = """
-        Remember the private word \(marker) only in this conversation. In README.md, tick only the \(item) checkbox with a lowercase x. \
+        \(name). Remember the private word \(marker) only in this conversation. In README.md, tick only the \(item) checkbox with a lowercase x. \
         Preserve every other byte. Use read and edit only. No shell or Git. Reply with just the reference code from the file.
         """
       XCTAssertFalse(request.contains(reference))
       send(app, request)
       settle(app)
+      XCTAssertTrue(app.staticTexts["tinker/" + name.lowercased()].exists)
       XCTAssertTrue(
         (app.staticTexts["reply-0"].value as? String)?.contains(reference) == true)
       review(app, addition: "- [x] \(item)")

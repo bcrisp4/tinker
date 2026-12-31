@@ -29,6 +29,7 @@ targets:
     settings:
       base:
         INFOPLIST_KEY_CFBundleDisplayName: Tinker
+        PRODUCT_BUNDLE_IDENTIFIER: io.thecrisp.Tinker$(TINKER_BUNDLE_SUFFIX)
   TinkerUITests:
     type: bundle.ui-testing
     platform: macOS

@@ -4,6 +4,8 @@
 
 ## Start
 
+Choose a trusted project or click the plus beside a project in the sidebar. Type your first message. Review the workspace below it. Return or Send Direct creates the session and starts Pi. Shift-Return adds a line. Choosing a folder or typing alone does not create a worktree, run setup or launch Pi.
+
 | Choice | Behaviour |
 |---|---|
 | New worktree | Starts from a committed revision. Local edits, ignored files, secrets and dependencies stay behind. |
@@ -11,9 +13,15 @@
 | Existing worktree | Uses a registered checkout. Sessions there share files. Tinker won't remove a borrowed worktree. |
 | Folder without Git | Works in place. Git review requires a starting commit. |
 
-Pick the repository root. Tinker uses the locally recorded `origin/HEAD` when available, then tries `main`, `master` and the current branch. No fetch is performed. Select another local or remote-tracking branch for stacked work. Review the suggested branch name or type your own.
+Pick the repository root. Tinker uses the locally recorded `origin/HEAD` when available, then tries `main`, `master` and the current branch. No fetch is performed. Open the workspace control below the composer to select another local or remote-tracking branch for stacked work. Review the suggested branch name or type your own.
 
-Settings controls the default folder (`~/.tinker/worktrees`) and branch prefix (`tinker/`). Project settings on the creation form override the defaults. Each project has its own subfolder. A setup command runs via `/bin/zsh -c` in the new checkout before Pi starts. Leave it empty to skip setup. Check its output before retrying a failure. A retry runs the entire command again.
+Settings controls the default folder (`~/.tinker/worktrees`) and branch prefix (`tinker/`). The same workspace control holds per-project overrides. Each project has its own subfolder. A setup command runs via `/bin/zsh -c` in the new checkout before Pi starts. Leave it empty to skip setup. Check its output before retrying a failure. A retry runs the entire command again. After a failure, check the retained draft and send it when ready.
+
+## Names
+
+Tinker extracts a short title from the first message locally. New branches and worktree folders use that title. Repeated names get a suffix when the branch already exists. Check the branch preview before sending, especially if a prompt includes sensitive information. Branch names can become public when pushed.
+
+Click the pencil by the title or right-click a sidebar session to rename it. Type a name or choose Generate name for a suggestion from the latest prompt. Save changes the chat title only. The branch, workspace path and Pi history stay the same. No model request is made for naming.
 
 ## Review and finish
 
