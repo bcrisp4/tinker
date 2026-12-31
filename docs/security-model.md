@@ -1,10 +1,10 @@
-# Security model (proposal)
+# Security model
 
 [Project direction](DIRECTION.md) · [Architecture](architecture.md) · [Feature map](feature-map.md)
 
 **Session isolation is optional. Isolation for executable extensions installed through the app is mandatory.** If the app cannot isolate one, it can show the source but must refuse to run it.
 
-Assume an agent can be misled and generated code can be hostile. Trust the host, OS, isolation provider and app to enforce their rules. These are design targets, pending verification.
+Assume an agent can be misled and generated code can be hostile. Trust the host, OS, isolation provider and app to enforce their rules. These are design targets. The current app supports Direct sessions only and has no app extension runtime.
 
 ## What the session label means
 

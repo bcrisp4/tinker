@@ -1,0 +1,7 @@
+only_rules:
+  - discarded_notification_center_observer
+  - force_cast
+  - force_try
+  - force_unwrapping
+  - unhandled_throwing_task
+  - unused_closure_parameter

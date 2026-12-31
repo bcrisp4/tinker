@@ -23,10 +23,6 @@ Try the first change with a real model as soon as it works offline. Keep a small
 - For an early local trial, offer **Direct** only by explicit choice. Make the mode visible. A disposable repo protects the original work from accidental edits. It cannot contain a shell. Defer untrusted projects and unattended runs until real isolation passes the [security checks](security-model.md).
 - Start with one native panel location. Defer executable extensions, HTML, a terminal, remote hosts and scheduling. The first panel needs no plugin runtime.
 
-## Before the first feature
+## Current scope
 
-1. Initialise local Git, record the design baseline and use feature worktrees.
-2. Pin the [toolchain](tooling.md). Generate the app project from source. Give each worktree independent builds, dependencies and app data.
-3. Start the first change with a failing acceptance test. Make it the first [verification workflow](verification.md). Add the agent instructions alongside the commands they describe.
-
-The first milestone includes its own working checks. No separate infrastructure milestone is needed.
+The first increment covers native conversation. It has a [developer guide](tooling.md) and [repeatable offline verification](verification.md). The project folder is the actual working directory. Worktree creation, session recovery, panels, sandboxing and unattended execution belong to later increments.

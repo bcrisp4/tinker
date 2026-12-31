@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+xcodegen generate --no-env --quiet
+exec xcodebuild -project PiGUI.xcodeproj -scheme PiGUI -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath "$PWD/.build/Xcode" -parallel-testing-enabled NO -quiet \
+  PI_EXECUTABLE="$(mise which pi)" "$@"

@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+imports=$(xcrun swiftc -frontend -emit-imported-modules Runtime/Sources/Conversation/*.swift)
+if [[ -n "$imports" ]]; then
+  printf 'Conversation is pure Swift. Move these dependencies to an adapter:\n%s\n' "$imports" >&2
+  exit 1
+fi

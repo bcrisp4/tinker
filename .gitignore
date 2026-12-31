@@ -1,0 +1,6 @@
+.DS_Store
+.agents/worktrees/
+.build/
+.swiftpm/
+*.xcodeproj/
+.artifacts/

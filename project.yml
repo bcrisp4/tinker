@@ -1,0 +1,48 @@
+name: PiGUI
+options:
+  bundleIdPrefix: io.thecrisp
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    ENABLE_APP_SANDBOX: NO
+packages:
+  Runtime:
+    path: Runtime
+targets:
+  PiGUI:
+    type: application
+    platform: macOS
+    sources: [App]
+    dependencies:
+      - package: Runtime
+        product: Conversation
+      - package: Runtime
+        product: PiRPC
+    settings:
+      base:
+        INFOPLIST_KEY_CFBundleDisplayName: Pi
+  PiGUIUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [UITests]
+    dependencies:
+      - target: PiGUI
+    settings:
+      base:
+        TEST_TARGET_NAME: PiGUI
+schemes:
+  PiGUI:
+    build:
+      targets:
+        PiGUI: all
+        PiGUIUITests: [test]
+    test:
+      environmentVariables:
+        PI_EXECUTABLE: "$(PI_EXECUTABLE)"
+      targets: [PiGUIUITests]

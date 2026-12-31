@@ -24,26 +24,24 @@
 5. **Challenge.** For a critical guarantee, deliberately break the behaviour in a disposable copy. If verification stays green, improve the check. Restore the change and rerun after the last edit.
 6. **Report.** Tie each claim to what ran, what happened and the evidence. List skipped checks by count and reason. Label any remaining gap unverified.
 
-An agent should be able to repeat this from a clean checkout. Keep a short `AGENTS.md` routing changes to the relevant design notes and commands. Add a repo `verify` skill to select the right scenario, inspect the result and report gaps. Put executable logic in the same scripts used by CI.
+## Current checks
 
-## Proposed commands
+1. Run `just verify` from the checkout. It launches the built app. The direct-access test exercises invalid paths, the consent button and unexpected process exit with a harmless executable. The conversation test types a temporary project path, submits using Return, observes streamed text while Pi is still busy and presses Stop.
+2. Check the separate receipts. A real Pi tool writes the submitted text into `started` in the selected directory and blocks until its cancellation signal fires. Only that signal permits `cancelled`. The test reads both files, checks the partial reply is retained and requires a second, unique message to come back through the same provider. The test deletes its temporary project on exit.
+3. Review the printed run directories. The Swift report is XML. UI output includes a build log, a private result bundle, summaries and selected window images. A green run requires both named UI journeys, zero skips and the expected captures. The completed conversation gets a native accessibility audit. Inspect the windows for layout and legibility too.
 
-These are the interface to build with the first feature. They aren't installed yet.
+This proves cooperative cancellation in this tool. A Direct command can leave children running or complete external actions before Stop. The demo cannot prove provider authentication or model quality. Live checks require a separate decision about credentials, data exposure and cost.
 
-| Command | Contract |
-|---|---|
-| `just doctor` | Report tool versions, selected Xcode, missing components, Pi compatibility and UI availability. Make no system changes. |
-| `just check` | Format check, lint, compile with warnings as errors, pure tests and fast adapter checks. Aim for under 10 seconds warm. |
-| `just run <scenario>` | Launch the real app with isolated data and a named scenario. Reproduce the same state a UI test uses. |
-| `just verify` | Run the offline checks, real Pi contract, Git fixtures and native UI smoke test. Fail for missing required evidence. Aim for under two minutes warm. |
-| `just verify-live` | Separately run the authorised provider on a disposable repo with a cost limit. Never substitute fixtures for this check. |
+## While away from the Mac
+
+XCUITest uses the Mac's foreground desktop. Leave an active, awake, logged-in and unlocked session on a physically secure Mac. Keep other input and UI jobs off that desktop. Prefer an isolated runner for longer absences. Do not disable the screen lock or grant broad accessibility permissions to the app. Resolve any first-run Apple authorisation prompts in person. No separate desktop-control plugin is required for these tests. Git signing and interactive provider logins may still need the user.
 
 ## Keep the tests honest
 
 - Use a real Pi subprocess with [Pi's scripted provider](https://github.com/earendil-works/pi/blob/v1.12.0/packages/ai/src/providers/faux.ts) for repeatable tool calls, streaming, failures and cancellation. The [Pi protocol](https://github.com/earendil-works/pi/blob/v1.12.0/packages/coding-agent/docs/rpc.md) distinguishes acceptance from completion. Test transport faults separately using malformed or interrupted streams.
 - Give controls stable accessibility identifiers. Check labels, focus, keyboard navigation and rendered output. Wait for observable states with deadlines. Use a controllable pause to exercise races. No sleeps or retries to turn failures green.
 - Keep time, process handles and app storage unique per run. Serialise UI tests sharing a desktop. Never share personal Pi sessions, Git credentials or browser profiles. Keep test-only providers out of release builds.
-- Record commit, dirty diff identity, tool versions, scenario, random seed, duration and pass/fail/skip counts. Check required test identifiers actually ran. Reject stale results, empty selections, missing reports, unexpected skips and crashes. Preserve the test command's exit status through any log formatter.
+- When investigating a failure, record the commit, local changes, tool versions, scenario and pass/fail/skip counts. Check required test identifiers actually ran. Reject stale results, empty selections, missing reports, unexpected skips and crashes. Preserve the test command's exit status through any log formatter.
 - Keep raw logs, recordings and `.xcresult` bundles private. Export only the necessary reviewed evidence. Xcode failure attachments can capture the whole desktop.
 
 ## Reading the evidence

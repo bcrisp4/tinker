@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+args=(--env "PI_GUI_EXECUTABLE=$(mise which pi)")
+case "$1" in
+  direct) ;;
+  demo)
+    root=$(mktemp -d)
+    mkdir "$root/Demo Project"
+    args+=(--env "PI_GUI_DEMO_HOME=$root/home" --env PI_GUI_PREFILL=1)
+    echo "Demo folder: $root"
+    ;;
+  *) echo 'Usage: just run [direct|demo]' >&2; exit 2 ;;
+esac
+open -n "${args[@]}" .build/Xcode/Build/Products/Debug/PiGUI.app

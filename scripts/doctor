@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+mise --version
+mise ls --current
+xcode-select -p
+xcode=$(xcodebuild -version)
+echo "$xcode"
+[[ "$xcode" == *"Build version 27C47" ]] || { echo 'Select Xcode 27.3 (27C47).' >&2; exit 1; }
+xcrun swift --version
+if ! xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; then
+  echo 'Warning: Xcode reports outstanding setup. Check installed components in Xcode.' >&2
+fi
+for tool in just pi swiftlint actionlint zizmor xcodegen shellcheck gitleaks jq xmllint; do
+  command -v "$tool" || { echo "Missing $tool" >&2; exit 1; }
+done
+pi_version=$(pi --version)
+echo "Pi $pi_version"
+[[ "$pi_version" == 1.12.0 ]] || { echo 'Expected Pi 1.12.0' >&2; exit 1; }
+if [[ "$(stat -f %Su /dev/console)" != "$(id -un)" ]]; then
+  echo 'Warning: UI tests need the active Mac console.' >&2
+fi

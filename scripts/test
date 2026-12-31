@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p .artifacts
+report=$(mktemp -d .artifacts/unit.XXXXXXXX)/report.xml
+echo "Runtime evidence: $report"
+swift test --package-path Runtime --disable-xctest --explicit-target-dependency-import-check error \
+  -Xswiftc -warnings-as-errors --xunit-output "$PWD/$report" "$@"
+result=$(xmllint --xpath 'count(//testcase) > 0 and not(//skipped | //failure | //error | //testsuite[@skipped != 0])' "$report")
+[[ "$result" == true ]] || { echo "Missing, failed or skipped tests in $report" >&2; exit 1; }

@@ -1,4 +1,4 @@
-# Project direction (proposal)
+# Project direction
 
 Build a fast, native Mac app for working with agents. Start with coding. Let people describe a workflow once, then keep the resulting views and tools for future sessions.
 
@@ -11,7 +11,7 @@ For example, one operation to read failing GitHub jobs can power a built-in view
 | Decision | What it costs |
 |---|---|
 | Keep chat, review, permissions and stop controls native. Let agents compose panels and tools from approved operations. | Novel interactions need an isolated runtime or a new native component. |
-| Let one host own each run, even on the Mac. Closing the window needn't stop work. | The app must recover unfinished work after a disconnect. |
+| Let one host own each run. In a future persistent session, closing the window may leave work running. | The app must recover unfinished work after a disconnect. |
 | Give parallel coding sessions their own Git branches and worktrees by default. Agents can edit and test the same project independently. | Each checkout needs setup and cleanup. Changes can still conflict at merge time. |
 | Keep decisions in small, pure state machines. Put Pi, Git, GitHub and sandbox providers behind adapters. | Explicit messages and failure states take more design work. |
 | Prefer sandboxed runs. Treat direct execution as an explicit trust decision. | Some builds need host tools. Direct mode gives up containment. |

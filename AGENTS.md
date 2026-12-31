@@ -1,0 +1,16 @@
+# Pi for Mac
+
+| Before changing | Read | Reason |
+|---|---|---|
+| Scope or user journeys | [Direction](docs/DIRECTION.md), [MVP](docs/MVP.md) | Future features have different acceptance criteria. |
+| State, I/O or access | [Architecture](docs/architecture.md), [Security](docs/security-model.md) | Keep decisions pure and Direct access explicit. |
+| UI, tests or tools | [Development](docs/tooling.md), [Verification](docs/verification.md) | The window can look correct while Pi is still working. |
+
+| After changing | Run | Reason |
+|---|---|---|
+| Runtime | `just test` | Exercise decisions and the wire format without the desktop. |
+| App, Pi or fixtures | `just test-ui` | Check the built window and external receipts together. |
+| Swift, scripts or CI | `just check` | Enforce module boundaries, lint and compiler checks. |
+| Before committing | [verify skill](.agents/skills/verify/SKILL.md) | Require fresh end-to-end evidence and disclose gaps. |
+
+Edit project.yml because XcodeGen replaces the generated project. Use `just run demo` for exploration because Direct mode can change the user's files.
