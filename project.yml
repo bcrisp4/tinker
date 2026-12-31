@@ -24,13 +24,15 @@ targets:
         product: Conversation
       - package: Runtime
         product: PiRPC
+      - package: Runtime
+        product: LocalHost
     settings:
       base:
         INFOPLIST_KEY_CFBundleDisplayName: Tinker
   TinkerUITests:
     type: bundle.ui-testing
     platform: macOS
-    sources: [UITests]
+    sources: [UITests, UIFlows]
     dependencies:
       - target: Tinker
     settings:
@@ -39,7 +41,7 @@ targets:
   TinkerLiveUITests:
     type: bundle.ui-testing
     platform: macOS
-    sources: [LiveUITests]
+    sources: [LiveUITests, UIFlows]
     dependencies:
       - target: Tinker
     settings:
@@ -54,6 +56,7 @@ schemes:
     test:
       environmentVariables:
         PI_EXECUTABLE: "$(PI_EXECUTABLE)"
+        GIT_EXECUTABLE: "$(GIT_EXECUTABLE)"
       targets: [TinkerUITests]
   TinkerLive:
     build:
@@ -64,5 +67,6 @@ schemes:
       config: Release
       environmentVariables:
         PI_EXECUTABLE: "$(PI_EXECUTABLE)"
+        GIT_EXECUTABLE: "$(GIT_EXECUTABLE)"
         TINKER_LIVE_PROJECT: "$(TINKER_LIVE_PROJECT)"
       targets: [TinkerLiveUITests]

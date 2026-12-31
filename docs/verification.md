@@ -28,17 +28,19 @@
 
 1. Run `just verify` from the checkout. It launches the built app. The direct-access test exercises invalid paths, the consent button and unexpected process exit with a harmless executable. The conversation test types a temporary project path, submits using Return, observes streamed text while Pi is still busy and presses Stop.
 2. Check the separate receipts. A real Pi tool writes the submitted text into `started` in the selected directory and blocks until its cancellation signal fires. Only that signal permits `cancelled`. The test reads both files, checks the partial reply is retained and requires a second, unique message to come back through the same provider. The test deletes its temporary project on exit.
-3. Review the printed run directories. The Swift report is XML. UI output includes a build log, a private result bundle, summaries and selected window images. A green run requires both named UI journeys, zero skips and the expected captures. The completed conversation gets a native accessibility audit. Inspect the windows for layout and legibility too.
+3. The worktree test keeps Alpha busy while Beta edits the same file. It checks both versions and the pre-existing local draft independently. After relaunch, the provider reads the first prompt from each conversation. The test checks dirty removal refusal, archive and restore. A separate test fails setup, supplies the missing prerequisite, retries and removes the clean worktree.
+4. Review the printed run directories. The Swift report is XML. UI output includes a build log, a private result bundle, summaries and selected window images. A green run requires all four named UI journeys, zero skips and the expected captures. The completed conversation gets a native accessibility audit. Inspect the windows for layout and legibility too.
 
 This proves cooperative cancellation in this tool. A Direct command can leave children running or complete external actions before Stop. The demo cannot prove provider authentication or model quality. Live checks require a separate decision about credentials, data exposure and cost.
 
 ## Live model check
 
-Run `just verify-live` explicitly on an available Mac desktop with a working Pi account and default model. This uses the Release app and your normal Pi configuration. **Direct mode is unsandboxed.** The test sends a synthetic prompt and file contents to your provider. It can cost money. The temporary Git repo protects against accidental edits to your checkout but cannot contain the agent.
+Run `just verify-live` explicitly on an available Mac desktop with a working Pi account and default model. This uses the Release app and your normal Pi configuration. **Direct mode is unsandboxed.** The test sends four synthetic prompts and file contents to your provider. It can cost money. The temporary Git repo protects against accidental edits to your checkout but cannot contain the agent.
 
-1. The command creates a clean Git repo containing a checklist and a fresh random reference. XCUITest selects this folder, starts Direct mode and asks Pi to tick the first box and return the reference. The prompt omits the reference.
-2. The app must settle within 180 seconds and display the reference. The wording around it may vary. The runner checks the file byte for byte, Git status and the original commit after the app exits.
-3. The runner removes its temporary repo on exit. Inspect the printed `.artifacts/live.*/` directory for the diff, window capture, test results and build log. Keep them private.
+1. The command creates a Git repo with two checklist items and a random file reference. XCUITest starts Alpha and Beta in separate worktrees. Each prompt requests a different edit and supplies a distinct word for Pi to remember. The app must show the correct addition in the diff and the file reference in Pi's reply.
+2. Quit and relaunch through XCUITest. Both diffs and replies must return. Each follow-up asks Pi to recall its own word without tools. Each turn has a 180 second deadline. Request removal of a dirty worktree, verify refusal, archive it without removal and restore it.
+3. Outside the app, inspect Git's worktree registrations, branch names, commits, file bytes and status including ignored files. Require an untouched original, only the expected edit in each worktree and two saved Pi histories, each with exactly two user messages and no tool call during recall.
+4. The runner removes the disposable project, worktrees, database and histories on exit. Inspect the printed `.artifacts/live.*/` directory for both diffs, window captures and test results. Keep them private.
 
 The live test has a separate Xcode scheme and test bundle. The default scheme, `just verify` and GitHub Actions use only offline tests. The live command refuses to run when `CI` or `GITHUB_ACTIONS` is set to a non-empty value.
 

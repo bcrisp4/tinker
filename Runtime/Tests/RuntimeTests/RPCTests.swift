@@ -39,3 +39,16 @@ import Testing
   var reader = Records()
   #expect(throws: (any Error).self) { try reader.feed(Data("{bad}\n".utf8)) }
 }
+
+@Test func resumeRequiresTheOriginalHistoryAndWorkingFolder() throws {
+  let project = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: project) }
+  let history = History(directory: project.appending(path: "history"), id: "one", resume: true)
+  #expect(throws: History.Unavailable.self) { try history.arguments(for: project) }
+  let file = history.directory.appending(path: "arbitrary.jsonl")
+  for (id, cwd) in [("other", project.path), ("one", "/elsewhere")] {
+    let header = try JSONEncoder().encode(["id": id, "cwd": cwd, "type": "session"])
+    try (header + Data("\n{}\n".utf8)).write(to: file)
+    #expect(throws: History.Unavailable.self) { try history.arguments(for: project) }
+  }
+}

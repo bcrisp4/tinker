@@ -11,8 +11,8 @@ public enum Event: Equatable, Sendable {
   case disconnected(String)
 }
 
-public struct Turn: Identifiable, Sendable {
-  public enum Outcome: Equatable, Sendable {
+public struct Turn: Identifiable, Sendable, Codable {
+  public enum Outcome: Equatable, Sendable, Codable {
     case active, complete, stopped
     case failed(String)
   }
@@ -22,8 +22,8 @@ public struct Turn: Identifiable, Sendable {
   public fileprivate(set) var outcome = Outcome.active
 }
 
-public struct Conversation: Sendable {
-  public enum Phase: Equatable, Sendable {
+public struct Conversation: Sendable, Codable {
+  public enum Phase: Equatable, Sendable, Codable {
     case ready, running, stopping
     case disconnected(String)
   }
@@ -31,6 +31,13 @@ public struct Conversation: Sendable {
   public private(set) var phase = Phase.ready
 
   public init() {}
+
+  public var busy: Bool { phase == .running || phase == .stopping }
+
+  public mutating func recover() {
+    if busy { finish(.failed("Interrupted. Check the workspace before continuing.")) }
+    phase = .ready
+  }
 
   private var pendingError: String?
 
@@ -49,6 +56,7 @@ public struct Conversation: Sendable {
 
   public mutating func receive(_ event: Event) {
     if case .disconnected(let message) = event {
+      if busy { finish(.failed(message)) }
       phase = .disconnected(message)
       return
     }

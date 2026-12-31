@@ -24,16 +24,17 @@
 | `just check` | Run lint, runtime tests and a Debug build. |
 | `just secrets` | Scan staged changes and reachable history with redaction. Stage new files first. |
 | `just verify` | Run doctor, check, secret scans, Release build and the offline UI suite. |
-| `just verify-live` | [Opt in to a real model edit](verification.md#live-model-check). Runs one Direct prompt on the active desktop. May incur charges. |
+| `just verify-live` | [Opt in to a real model edit](verification.md#live-model-check). Runs four Direct prompts on the active desktop. May incur charges. |
 
 For a focused test run `mise exec -- scripts/test --filter stopRequiresConfirmation`. Use `just verify` before committing. Generated output lives under `.build/`, `Runtime/.build/` and `.artifacts/`. Xcode component warnings can affect other targets even when native Mac tests pass.
 
 ## Where changes belong
 
 - `Runtime/Sources/Conversation` owns the state transitions. It imports no modules. The Swift frontend checks this during lint. A clean import list alone cannot prove purity.
-- `Runtime/Sources/PiRPC` owns Pi's process and [RPC protocol](https://github.com/earendil-works/pi/blob/v1.12.0/packages/coding-agent/docs/rpc.md). Only one prompt is active at a time. An acknowledgement accepts a request. Wait for settlement before sending another.
-- `App` owns folder selection, consent, the connection lifetime and presentation. The session is in memory. The release build has no demo launch path. `just run` supplies the pinned executable. When launched independently the app defaults to /opt/homebrew/bin/pi.
-- `UITests` drives the real window. `Fixtures/demo.ts` runs in Pi under a temporary home with no inherited credentials and built-in tools disabled. Offline mode disables startup network operations. It does not implement a network sandbox.
+- `Runtime/Sources/PiRPC` owns Pi's process and [RPC protocol](https://github.com/earendil-works/pi/blob/v1.12.0/packages/coding-agent/docs/rpc.md). Each session has at most one active prompt. An acknowledgement accepts a request. Wait for settlement before sending another.
+- `Runtime/Sources/LocalHost` implements the workspace and session store ports with the system Git and SQLite. See [session storage](sessions.md).
+- `App` owns folder selection, consent, the connection lifetime and presentation. The release build has no demo launch path. `just run` supplies the pinned executable. When launched independently the app defaults to /opt/homebrew/bin/pi.
+- `UITests` and `LiveUITests` share the `UIFlows` helpers. Each suite drives the real window. `Fixtures/demo.ts` runs in Pi under a temporary home with no inherited credentials and built-in tools disabled. Offline mode disables startup network operations. It does not implement a network sandbox.
 
 Direct sessions use local Pi authentication and default model settings. The client switches off project-local configuration, automatic extension discovery, MCP, skills, prompt templates and context file loading. Native Pi tools can still read files and run commands. There is no per-tool approval screen.
 

@@ -50,3 +50,12 @@ import Testing
   #expect(chat.turns.last?.outcome == .failed("Not signed in"))
   #expect(chat.phase == .ready)
 }
+
+@Test func lostRunIsNeverPresentedAsStillActive() {
+  var chat = Conversation()
+  _ = chat.send("Change the file once")
+  chat.receive(.text("Starting"))
+  chat.receive(.disconnected("Connection lost"))
+  #expect(chat.turns.first?.outcome == .failed("Connection lost"))
+  #expect(chat.turns.first?.reply == "Starting")
+}

@@ -1,97 +1,153 @@
 import Conversation
 import Foundation
+import LocalHost
 import PiRPC
 
 @MainActor @Observable
-final class Session {
-  var path = "" { didSet { error = nil } }
+final class Session: Identifiable {
+  nonisolated let id: String
+  private(set) var record: SessionRecord
+  var workspace: Workspace { record.workspace }
+  var conversation: Conversation { record.conversation }
+  var demoHome: String? { launch.demoHome }
   var draft = ""
   private(set) var error: String?
-  private(set) var project: URL?
-  private(set) var conversation = Conversation()
+  private(set) var preparing = false
+  private(set) var revision = 0
+  var busy: Bool { preparing || conversation.busy }
+  let git: any WorkspaceService
+  private let store: any SessionStore
+  private let launch: Launch
   private var connection: PiSession?
   private var reader: Task<Void, Never>?
-  private let environment = ProcessInfo.processInfo.environment
+  private var setupProcess: Process?
 
-  var demoHome: String? {
-    #if DEBUG
-      environment["TINKER_DEMO_HOME"]
-    #else
-      nil
-    #endif
+  init(_ record: SessionRecord, git: any WorkspaceService, store: any SessionStore, launch: Launch)
+  {
+    self.id = record.id
+    self.record = record
+    self.git = git
+    self.store = store
+    self.launch = launch
   }
 
   func start() {
-    guard project == nil else { return }
-    let expanded = (path as NSString).expandingTildeInPath
-    var directory: ObjCBool = false
-    guard expanded.hasPrefix("/"),
-      FileManager.default.fileExists(atPath: expanded, isDirectory: &directory),
-      directory.boolValue
-    else {
-      error = "Choose an existing folder."
-      return
-    }
-    let folder = URL(fileURLWithPath: expanded, isDirectory: true).resolvingSymlinksInPath()
-    let executable = environment["TINKER_PI_EXECUTABLE"] ?? "/opt/homebrew/bin/pi"
-    var child = environment
-    child["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (environment["PATH"] ?? "/usr/bin:/bin")
-    var extra: [String] = []
-    do {
-      #if DEBUG
-        if let home = demoHome {
-          let homeURL = URL(fileURLWithPath: home, isDirectory: true)
-          let allowed = homeURL.deletingLastPathComponent().appending(path: "Demo Project")
-          guard folder.path == allowed.resolvingSymlinksInPath().path else {
-            error = "Use the temporary demo folder."
-            return
-          }
-          try FileManager.default.createDirectory(at: homeURL, withIntermediateDirectories: true)
-          child = ["HOME": home, "PI_CODING_AGENT_DIR": home + "/agent", "PATH": "/usr/bin:/bin"]
-          let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "Fixtures/demo.ts")
-          extra = ["--offline", "--no-builtin-tools", "-e", fixture.path, "--model", "demo/fake"]
+    guard !busy, !record.archived, !record.removed else { return }
+    preparing = true
+    error = nil
+    Task {
+      defer { preparing = false }
+      do {
+        try await git.validate(workspace)
+        if let command = record.setup {
+          try await setup(command)
+          record.setup = nil
+          try store.save(record)
+          try await git.validate(workspace)
         }
-      #endif
-      let pi = try PiSession(
-        executable: URL(fileURLWithPath: executable), project: folder, environment: child,
-        arguments: extra)
-      connection = pi
-      project = folder
-      error = nil
-      reader = Task { [weak self, events = pi.events] in
-        for await event in events {
-          guard !Task.isCancelled, let self else { return }
-          conversation.receive(event)
-          if case .disconnected = event {
-            connection = nil
-            break
-          }
+        try connect()
+      } catch { self.error = error.localizedDescription }
+      revision += 1
+    }
+  }
+
+  private func setup(_ command: String) async throws {
+    let process = Process()
+    let output = Pipe()
+    process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+    process.arguments = ["-c", command]
+    process.currentDirectoryURL = URL(fileURLWithPath: workspace.path)
+    process.environment = launch.childEnvironment
+    process.standardInput = FileHandle.nullDevice
+    process.standardOutput = output
+    process.standardError = output
+    record.setupLog = ""
+    try process.run()
+    setupProcess = process
+    defer { setupProcess = nil }
+    let result = await Task.detached {
+      var text = Data()
+      let handle = output.fileHandleForReading
+      while true {
+        let chunk = handle.availableData
+        if chunk.isEmpty { break }
+        text.append(chunk)
+        text = Data(text.suffix(65536))
+      }
+      process.waitUntilExit()
+      return (String(decoding: text, as: UTF8.self), process.terminationStatus)
+    }.value
+    record.setupLog = result.0
+    try store.save(record)
+    guard result.1 == 0 else {
+      throw HostError("Setup failed (exit \(result.1)). Review the output before retrying.")
+    }
+  }
+
+  private func connect() throws {
+    guard connection == nil else { return }
+    record.recover()
+    let pi = try launch.open(record)
+    connection = pi
+    reader = Task { [weak self, events = pi.events] in
+      for await event in events {
+        guard !Task.isCancelled, let self else { return }
+        record.conversation.receive(event)
+        if !conversation.busy {
+          revision += 1
+          do { try store.save(record) } catch { self.error = error.localizedDescription }
+        }
+        if case .disconnected = event {
+          connection = nil
+          break
         }
       }
-    } catch {
-      self.error =
-        "Could not start Pi at \(executable). Check the executable and folder permissions."
     }
   }
 
   func send() {
-    guard let command = conversation.send(draft) else { return }
-    draft = ""
-    connection?.send(command)
+    guard !busy, record.setup == nil, !record.archived, !record.removed, error == nil,
+      draft.contains(where: { !$0.isWhitespace })
+    else { return }
+    preparing = true
+    Task {
+      defer { preparing = false }
+      do {
+        try await git.validate(workspace)
+        try connect()
+        var next = record
+        guard let command = next.conversation.send(draft) else { return }
+        // A crash between saving intent and dispatch must never cause an automatic retry.
+        try store.save(next)
+        record = next
+        draft = ""
+        connection?.send(command)
+      } catch { self.error = error.localizedDescription }
+    }
   }
 
   func stop() {
-    if let command = conversation.stop() { connection?.send(command) }
+    if let command = record.conversation.stop() { connection?.send(command) }
+    if let setupProcess, setupProcess.isRunning { setupProcess.terminate() }
   }
 
-  func end() {
+  func close() {
     reader?.cancel()
-    connection = nil
     reader = nil
-    project = nil
-    draft = ""
-    conversation = Conversation()
+    if busy { stop() }
+    connection?.close()
+    connection = nil
+    if conversation.busy {
+      record.recover()
+      do { try store.save(record) } catch { self.error = error.localizedDescription }
+    }
+  }
+
+  func archive(_ archived: Bool, removed: Bool = false) throws {
+    var next = record
+    next.archived = archived
+    next.removed = next.removed || removed
+    try store.save(next)
+    record = next
   }
 }

@@ -35,18 +35,44 @@ jq -e '
   [.. | objects | select(.nodeType == "Test Case" and .result == "Passed") | .nodeIdentifier] ==
   ["LiveConversation/testDirectChecklist()"]
 ' "$run/tests.json" >/dev/null
-window=$(jq -er '.[].attachments[] | select(.suggestedHumanReadableName | startswith("ReviewedWindow-Live")) |
-  .exportedFileName' "$run/windows/manifest.json")
-test -s "$run/windows/$window"
+for state in LiveAlpha LiveBeta RecallAlpha RecallBeta; do
+  window=$(jq -er --arg prefix "ReviewedWindow-$state" '
+    .[].attachments[] | select(.suggestedHumanReadableName | startswith($prefix)) | .exportedFileName
+  ' "$run/windows/manifest.json")
+  test -s "$run/windows/$window"
+done
 
-fixture_git diff --no-ext-diff --no-textconv "$base" > "$run/checklist.diff"
+fixture_git worktree list --porcelain > "$run/trees"
+[[ $(grep -c '^worktree ' "$run/trees") == 3 ]]
 fixture_git status --porcelain=v1 --untracked-files=all --ignored > "$run/status"
-if [[ "$(fixture_git rev-parse HEAD)" != "$base" || "$(<"$run/status")" != ' M README.md' ||
-      ! -f "$repo/README.md" || -L "$repo/README.md" ]]; then
-  echo "Expected only an unstaged README.md change. Inspect $run/status and $run/checklist.diff." >&2
-  exit 1
-fi
-printf '# Launch checklist\n\n- [x] Confirm integration\n- [ ] Publish release\n\nReference %s\n' \
-  "$reference" > "$run/expected.md"
-cmp "$run/expected.md" "$repo/README.md"
-echo "Verified the reference and exact checklist edit. Diff: $run/checklist.diff"
+[[ ! -s "$run/status" && "$(fixture_git rev-parse HEAD)" == "$base" && "$(fixture_git branch --show-current)" == main ]]
+cmp "$run/original.md" "$repo/README.md"
+
+for name in alpha beta; do
+  trees=("$scratch"/state/worktrees/*/"$name"-*)
+  [[ ${#trees[@]} == 1 ]]
+  tree=${trees[0]}
+  [[ -d "$tree" && ! -L "$tree" && -f "$tree/README.md" && ! -L "$tree/README.md" ]]
+  grep -Fxq "worktree $tree" "$run/trees"
+  [[ $(fixture_git -C "$tree" branch --show-current) == "tinker/$name" ]]
+  [[ $(fixture_git -C "$tree" rev-parse HEAD) == "$base" ]]
+  fixture_git -C "$tree" diff --no-ext-diff --no-textconv "$base" > "$run/$name.diff"
+  fixture_git -C "$tree" status --porcelain=v1 --untracked-files=all --ignored > "$run/$name.status"
+  [[ $(<"$run/$name.status") == ' M README.md' ]]
+  if [[ "$name" == alpha ]]; then item="Confirm integration"; else item="Publish release"; fi
+  sed "s/\\[ \\] $item/[x] $item/" "$run/original.md" > "$run/$name.expected"
+  cmp "$run/$name.expected" "$tree/README.md"
+done
+
+# A repeated idempotent edit can leave a byte-perfect diff. Check Pi's durable inputs too.
+histories=("$scratch"/state/history/*/*.jsonl)
+[[ ${#histories[@]} == 2 ]]
+for history in "${histories[@]}"; do
+  jq -se '
+    [.[] | select(.type == "message") | .message] |
+    ([.[] | select(.role == "user")] | length == 2) and
+    ([.[] | select(.role == "toolResult") | .toolName] | index("edit") != null) and
+    (.[-2].role == "user" and .[-1].role == "assistant")
+  ' "$history" >/dev/null
+done
+echo "Verified two branches, exact independent edits, clean original and both resumed conversations. Evidence: $run"

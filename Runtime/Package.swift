@@ -7,10 +7,12 @@ let package = Package(
   products: [
     .library(name: "Conversation", targets: ["Conversation"]),
     .library(name: "PiRPC", targets: ["PiRPC"]),
+    .library(name: "LocalHost", targets: ["LocalHost"]),
   ],
   targets: [
     .target(name: "Conversation"),
     .target(name: "PiRPC", dependencies: ["Conversation"]),
-    .testTarget(name: "RuntimeTests", dependencies: ["Conversation", "PiRPC"]),
+    .target(name: "LocalHost", dependencies: ["Conversation"]),
+    .testTarget(name: "RuntimeTests", dependencies: ["Conversation", "PiRPC", "LocalHost"]),
   ]
 )

@@ -6,6 +6,9 @@ final class ConversationTests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchEnvironment["TINKER_PI_EXECUTABLE"] = "/usr/bin/false"
+    let state = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: state) }
+    app.launchEnvironment["TINKER_HOME"] = state.path
     app.launchArguments = ["-AppleInterfaceStyle", "Light"]
     app.launch()
     defer { app.terminate() }
@@ -30,7 +33,7 @@ final class ConversationTests: XCTestCase {
         "Pi closed the connection. Check your Pi installation and start a new session."
       ].waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons["send"].exists)
-    app.buttons["End session"].click()
+    app.buttons["closeSession"].click()
     XCTAssertTrue(start.waitForExistence(timeout: 5))
   }
 

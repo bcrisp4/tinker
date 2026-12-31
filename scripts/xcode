@@ -4,4 +4,4 @@ if [[ "${1:-}" != -scheme ]]; then set -- -scheme Tinker "$@"; fi
 xcodegen generate --no-env --quiet
 exec xcodebuild -project Tinker.xcodeproj -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath "$PWD/.build/Xcode" -parallel-testing-enabled NO -quiet \
-  PI_EXECUTABLE="$(mise which pi)" "$@"
+  GIT_EXECUTABLE="$(xcrun --find git)" PI_EXECUTABLE="$(mise which pi)" "$@"

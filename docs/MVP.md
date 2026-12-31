@@ -25,4 +25,4 @@ Try the first change with a real model as soon as it works offline. Keep a small
 
 ## Current scope
 
-The first increment covers native conversation. It has a [developer guide](tooling.md) and [repeatable offline verification](verification.md). The project folder is the actual working directory. Worktree creation, session recovery, panels, sandboxing and unattended execution belong to later increments.
+The first two increments cover conversation, [Git worktrees, review and local recovery](sessions.md). See the [developer guide](tooling.md) and [repeatable verification](verification.md). Agent-created panels, sandboxing and unattended runs remain future work.

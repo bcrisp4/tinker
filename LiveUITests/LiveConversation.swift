@@ -9,54 +9,72 @@ final class LiveConversation: XCTestCase {
     let path = try XCTUnwrap(environment["TINKER_LIVE_PROJECT"])
     XCTAssertTrue(path.hasPrefix("/private/tmp/tinker-live."), "Run with just verify-live")
     let project = URL(fileURLWithPath: path, isDirectory: true)
-    let readme = try String(contentsOf: project.appending(path: "README.md"), encoding: .utf8)
-    let reference = try XCTUnwrap(readme.split(whereSeparator: \.isWhitespace).last)
+    let file = project.appending(path: "README.md")
+    let original = try String(contentsOf: file, encoding: .utf8)
+    let reference = String(try XCTUnwrap(original.split(whereSeparator: \.isWhitespace).last))
     XCTAssertEqual(reference.count, 8)
-
     let pi = try XCTUnwrap(environment["PI_EXECUTABLE"])
     XCTAssertTrue(FileManager.default.isExecutableFile(atPath: pi))
     let app = XCUIApplication()
     app.launchEnvironment["TINKER_PI_EXECUTABLE"] = pi
+    app.launchEnvironment["TINKER_HOME"] =
+      project.deletingLastPathComponent().appending(path: "state").path
     app.launch()
     defer { app.terminate() }
-
     let folder = app.textFields["project"]
     XCTAssertTrue(folder.waitForExistence(timeout: 10))
     folder.click()
     folder.typeText(path)
     XCTAssertEqual(folder.value as? String, path)
-    let start = app.buttons["start"]
-    XCTAssertEqual(start.label, "Start direct session")
-    start.click()
-    XCTAssertTrue(app.staticTexts["Direct"].waitForExistence(timeout: 8))
-    XCTAssertTrue(app.staticTexts[project.lastPathComponent].exists)
+    XCTAssertEqual(app.buttons["start"].label, "Start direct session")
+    let examples = [
+      ("Alpha", "Confirm integration", String(UUID().uuidString.prefix(8))),
+      ("Beta", "Publish release", String(UUID().uuidString.prefix(8))),
+    ]
+    for (name, item, marker) in examples {
+      if name == "Beta" { app.buttons["newSession"].click() }
+      start(app, name: name)
+      XCTAssertTrue(app.staticTexts["Direct"].exists)
+      let request = """
+        Remember the private word \(marker) only in this conversation. In README.md, tick only the \(item) checkbox with a lowercase x. \
+        Preserve every other byte. Use read and edit only. No shell or Git. Reply with just the reference code from the file.
+        """
+      XCTAssertFalse(request.contains(reference))
+      send(app, request)
+      settle(app)
+      XCTAssertTrue(
+        (app.staticTexts["reply-0"].value as? String)?.contains(reference) == true)
+      review(app, addition: "- [x] \(item)")
+      window(app, "Live" + name)
+      XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), original)
+    }
+    app.terminate()
+    app.launch()
+    for (name, item, marker) in examples.reversed() {
+      if name == "Alpha" { app.buttons["session-Alpha"].click() }
+      review(app, addition: "- [x] \(item)")
+      XCTAssertTrue(
+        (app.staticTexts["reply-0"].value as? String)?.contains(reference) == true)
+      XCTAssertFalse(app.staticTexts["reply-1"].exists)
+      send(
+        app,
+        "Without using any tools, reply only with the private word I asked you to remember in my first message."
+      )
+      settle(app)
+      XCTAssertTrue(
+        (app.staticTexts["reply-1"].value as? String)?.contains(marker) == true,
+        "Pi did not recall this session's conversation-only code")
+      window(app, "Recall" + name)
+    }
+    archiveAndRestore(app, name: "Alpha")
+    review(app, addition: "- [x] Confirm integration")
+    XCTAssertTrue((app.staticTexts["reply-1"].value as? String)?.contains(examples[0].2) == true)
+    XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), original)
+  }
 
-    let editor = app.textViews["prompt"]
-    XCTAssertTrue(editor.waitForExistence(timeout: 5))
-    editor.click()
-    let prompt = """
-      In README.md, tick only the Confirm integration checkbox with a lowercase x. \
-      Preserve every other byte. Use read and edit only. No shell or Git. \
-      Reply with just the reference code from the file.
-      """
-    XCTAssertFalse(prompt.contains(reference))
-    editor.typeText(prompt)
-    XCTAssertEqual(editor.value as? String, prompt)
-    app.buttons["send"].click()
-
-    let submitted = app.staticTexts.matching(NSPredicate(format: "value == %@", prompt))
-    XCTAssertTrue(submitted.firstMatch.waitForExistence(timeout: 5))
+  @MainActor private func settle(_ app: XCUIApplication) {
     let settled = app.buttons["send"].waitForExistence(timeout: 180)
-    let window = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
-    window.name = "ReviewedWindow-Live"
-    window.lifetime = .keepAlways
-    add(window)
     if !settled, app.buttons["stop"].exists { app.buttons["stop"].click() }
     XCTAssertTrue(settled, "Pi did not settle within 180 seconds")
-    let answers = app.staticTexts.matching(
-      NSPredicate(format: "value CONTAINS %@", String(reference)))
-    XCTAssertTrue(answers.firstMatch.exists, "Pi did not return the reference from README.md")
-    app.buttons["End session"].click()
-    XCTAssertTrue(start.waitForExistence(timeout: 8))
   }
 }

@@ -5,9 +5,9 @@ run=$(mktemp -d "$PWD/.artifacts/ui.XXXXXXXX")
 scripts/ui-suite "$run" test
 jq -e '
   [.. | objects | select(.nodeType == "Test Case" and .result == "Passed") | .nodeIdentifier] |
-  contains(["ConversationTests/testStopAndContinue()", "ConversationTests/testDirectConsentAndConnectionLoss()"])
+  contains(["ConversationTests/testStopAndContinue()", "ConversationTests/testDirectConsentAndConnectionLoss()", "WorktreeTests/testParallelSessions()", "WorktreeTests/testSetupAndCleanup()"])
 ' "$run/tests.json" >/dev/null
-for state in Direct Streaming Complete; do
+for state in Direct Streaming Complete Review Resumed Configure; do
   file=$(jq -er --arg prefix "ReviewedWindow-$state" '
     .[].attachments[] | select(.suggestedHumanReadableName | startswith($prefix)) | .exportedFileName
   ' "$run/windows/manifest.json")

@@ -9,7 +9,8 @@ public final class PiSession {
   private let sink: AsyncStream<Event>.Continuation
 
   public init(
-    executable: URL, project: URL, environment: [String: String], arguments: [String] = []
+    executable: URL, project: URL, environment: [String: String], history: History,
+    arguments: [String] = []
   ) throws {
     let stdin = Pipe()
     let stdout = Pipe()
@@ -23,9 +24,9 @@ public final class PiSession {
     process.standardError = FileHandle.nullDevice
     process.arguments =
       [
-        "--mode", "rpc", "--no-session", "--no-approve", "--no-extensions", "--no-mcp",
+        "--mode", "rpc", "--no-approve", "--no-extensions", "--no-mcp",
         "--no-skills", "--no-prompt-templates", "--no-context-files",
-      ] + arguments
+      ] + (try history.arguments(for: project)) + arguments
     // Report a broken pipe to the user even when Pi exits during a write.
     guard fcntl(input.fileDescriptor, F_SETNOSIGPIPE, 1) != -1 else {
       throw CocoaError(.fileWriteUnknown)
