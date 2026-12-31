@@ -6,6 +6,9 @@ struct Chat: View {
   let project: URL
   @FocusState private var composing: Bool
 
+  // The system secondary label falls below the contrast threshold on a white transcript.
+  private let secondaryText = Color.primary.opacity(0.8)
+
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 12) {
@@ -49,7 +52,7 @@ struct Chat: View {
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
                 .frame(maxWidth: .infinity, alignment: .trailing)
-              Text("Pi").font(.headline).foregroundStyle(.secondary)
+              Text("Pi").font(.headline).foregroundStyle(secondaryText)
               if !turn.reply.isEmpty { Text(verbatim: turn.reply).lineSpacing(3) }
               switch turn.outcome {
               case .active:
@@ -58,15 +61,15 @@ struct Chat: View {
                   HStack {
                     ProgressView().controlSize(.small).accessibilityLabel("Pi is busy")
                     Text(session.conversation.phase == .stopping ? "Stopping..." : "Working...")
-                  }.foregroundStyle(.secondary)
+                  }.foregroundStyle(secondaryText)
                 }
               case .stopped:
-                Text("Stopped").foregroundStyle(.secondary)
+                Text("Stopped").foregroundStyle(secondaryText)
               case .failed(let reason):
                 Text(verbatim: reason).foregroundStyle(.red)
               case .complete:
                 if turn.reply.isEmpty {
-                  Text("Completed without a text reply.").foregroundStyle(.secondary)
+                  Text("Completed without a text reply.").foregroundStyle(secondaryText)
                 }
               }
             }
@@ -101,7 +104,7 @@ struct Chat: View {
           .font(.system(size: 15))
           .overlay(alignment: .leading) {
             if session.draft.isEmpty {
-              Text("Message Pi").font(.system(size: 15)).foregroundStyle(.secondary)
+              Text("Message Pi").font(.system(size: 15)).foregroundStyle(secondaryText)
                 .padding(.leading, 5).allowsHitTesting(false).accessibilityHidden(true)
             }
           }
