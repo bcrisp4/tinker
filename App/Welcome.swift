@@ -65,7 +65,7 @@ struct Welcome: View {
           .accessibilityIdentifier("changeProject")
         Spacer()
         if demo {
-          Text("Offline demo").foregroundStyle(.secondary)
+          OfflineDemoLabel()
         } else {
           Label("Direct", systemImage: "exclamationmark.triangle")
         }

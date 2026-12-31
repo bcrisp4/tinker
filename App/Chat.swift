@@ -8,10 +8,10 @@ struct Chat: View {
   @Binding var showChanges: Bool
   let manage: () -> Void
   let rename: () -> Void
+  @Environment(\.displayScale) private var displayScale
   @State private var actions = false
   @State private var error: String?
 
-  private let secondaryText = Color.primary.opacity(0.8)
   var folder: URL { URL(fileURLWithPath: session.workspace.path) }
 
   var body: some View {
@@ -36,7 +36,7 @@ struct Chat: View {
           Label("Direct", systemImage: "exclamationmark.triangle")
             .help("Pi can run commands with your account's permissions.")
         } else {
-          Text("Offline demo").foregroundStyle(secondaryText).fixedSize()
+          OfflineDemoLabel()
         }
         if session.workspace.base != nil && !session.record.removed {
           Button("Show changes", systemImage: "sidebar.right") { showChanges.toggle() }
@@ -174,9 +174,11 @@ struct Chat: View {
           ForEach(session.conversation.turns) { turn in
             VStack(alignment: .leading, spacing: 12) {
               Text(verbatim: turn.prompt)
+                .fontWeight(.medium)
+                .foregroundStyle(.white)
                 .accessibilityLabel("You").accessibilityValue(turn.prompt)
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+                .background(Color(white: 0.22), in: RoundedRectangle(cornerRadius: 10))
                 .frame(maxWidth: .infinity, alignment: .trailing)
               if !turn.reply.isEmpty {
                 Text(verbatim: turn.reply).lineSpacing(3).accessibilityLabel("Pi")
@@ -190,15 +192,15 @@ struct Chat: View {
                   HStack {
                     ProgressView().controlSize(.small).accessibilityLabel("Pi is busy")
                     Text(session.conversation.phase == .stopping ? "Stopping..." : "Working...")
-                  }.foregroundStyle(secondaryText)
+                  }
                 }
               case .stopped:
-                Text("Stopped").foregroundStyle(secondaryText)
+                Text("Stopped")
               case .failed(let reason):
                 Text(verbatim: reason).foregroundStyle(.red)
               case .complete:
                 if turn.reply.isEmpty {
-                  Text("Completed without a text reply.").foregroundStyle(secondaryText)
+                  Text("Completed without a text reply.")
                 }
               }
             }
@@ -207,7 +209,9 @@ struct Chat: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Conversation")
-        .font(.system(size: 15))
+        // Thin strokes lose contrast when text is rasterised at one pixel per point.
+        .font(.system(size: 16, weight: displayScale < 2 ? .bold : .regular))
+        .foregroundStyle(Color(nsColor: .textColor))
         .textSelection(.enabled)
         .padding(24)
         .frame(maxWidth: 840)

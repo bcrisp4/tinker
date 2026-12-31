@@ -20,10 +20,11 @@
 | `just run` | Launch the project picker with Direct mode available. |
 | `just format` / `just lint` | Apply Swift formatting or check formatting, Swift rules, imports, shell and workflows. |
 | `just test` / `just sanitize` | Run Swift Testing, or run it separately with Address and Thread Sanitizers. |
+| `just test-contrast` | Check the completed conversation at low resolution in light mode. Requires the active desktop. |
 | `just test-ui` | Drive the native app using XCUITest. Takes over the active desktop. |
 | `just check` | Run lint, runtime tests and a Debug build. |
 | `just secrets` | Scan staged changes and reachable history with redaction. Stage new files first. |
-| `just verify` | Run doctor, check, secret scans, Release build and the offline UI suite. |
+| `just verify` | Run doctor, check, secret scans, Release build, low-resolution audit and full offline UI suite. |
 | `just verify-live` | [Opt in to a real model edit](verification.md#live-model-check). Runs four Direct prompts on the active desktop. May incur charges. |
 
 For a focused test run `mise exec -- scripts/test --filter stopRequiresConfirmation`. Use `just verify` before committing. Generated output lives under `.build/`, `Runtime/.build/` and `.artifacts/`. Xcode component warnings can affect other targets even when native Mac tests pass.

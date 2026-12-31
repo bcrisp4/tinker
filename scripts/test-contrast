@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p .artifacts
+run=$(mktemp -d "$PWD/.artifacts/contrast.XXXXXXXX")
+
+# Force light, low-resolution rendering for this test build only, even on a Retina Mac.
+plist="$run/Appearance.plist"
+plutil -create xml1 "$plist"
+plutil -insert NSHighResolutionCapable -bool NO "$plist"
+plutil -insert NSRequiresAquaSystemAppearance -bool YES "$plist"
+TINKER_UI_VARIANT=.Contrast scripts/ui-suite "$run" test \
+  -only-testing:TinkerUITests/ConversationTests/testStopAndContinue "INFOPLIST_FILE=$plist"
+jq -e '
+  [.. | objects | select(.nodeType == "Test Case" and .result == "Passed") | .nodeIdentifier] ==
+  ["ConversationTests/testStopAndContinue()"]
+' "$run/tests.json" >/dev/null

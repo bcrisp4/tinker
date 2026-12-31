@@ -42,6 +42,9 @@ secrets:
 test:
     scripts/test
 
+test-contrast:
+    scripts/test-contrast
+
 test-ui:
     scripts/test-ui
 
@@ -53,7 +56,7 @@ sanitize:
 check: lint test build
 
 # Includes interactive Mac tests. Requires the active desktop.
-verify: doctor check secrets release test-ui
+verify: doctor check secrets release test-contrast test-ui
 
 # Opt in to four unsandboxed Direct prompts with your configured Pi provider. May incur charges.
 verify-live:

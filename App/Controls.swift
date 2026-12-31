@@ -65,6 +65,15 @@ private struct HoverRegion: NSViewRepresentable {
   }
 }
 
+struct OfflineDemoLabel: View {
+  var body: some View {
+    Text("Offline demo")
+      .font(.title3.weight(.semibold))
+      .foregroundStyle(Color(nsColor: .textColor))
+      .fixedSize()
+  }
+}
+
 struct Composer: View {
   @Binding var draft: String
   var phase: Conversation.Phase = .ready

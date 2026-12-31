@@ -10,6 +10,7 @@
 | After changing | Run | Reason |
 |---|---|---|
 | Runtime | `just test` | Exercise decisions and the wire format without the desktop. |
+| Chat text or colours | `just test-contrast` | A Retina display can hide contrast failures at 1x. |
 | App, Pi or fixtures | `just test-ui` | Check the built window and external receipts together. |
 | Swift, scripts or CI | `just check` | Enforce module boundaries, lint and compiler checks. |
 | Before committing | [verify skill](.agents/skills/verify/SKILL.md) | Require fresh end-to-end evidence and disclose gaps. |

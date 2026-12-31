@@ -26,6 +26,10 @@
 
 ## Current checks
 
+For contrast failures, run `just test-contrast` first. It drives the same stop and continue journey with the full native accessibility audit in a separate light-mode app rendered at low resolution. This catches thin text a Retina display can hide. The temporary Info.plist affects only the test build. The Mac keeps its display settings.
+
+`just verify` includes this check and the full suite in the usual display configuration. On failure, look for the affected text in the `Accessibility audit` output and inspect the element capture locally. Keep screenshots private.
+
 1. Run `just verify` from the checkout. It launches the built app. The direct-access test exercises invalid paths, the Send Direct warning and button and unexpected process exit with a harmless executable. The conversation test types a temporary project path, submits using Return, observes streamed text while Pi is still busy and presses Stop.
 2. Check the separate receipts. A real Pi tool writes the submitted text into `started` in the selected directory and blocks until its cancellation signal fires. Only that signal permits `cancelled`. The test reads both files, checks the partial reply is retained and requires a second, unique message to come back through the same provider. The test deletes its temporary project on exit.
 3. The worktree test checks the draft has no Pi history or worktree. It keeps Alpha busy while Beta edits the same file. It checks both versions and the pre-existing local draft independently. After relaunch, the provider reads the first prompt from each conversation. The test checks inline rename, cancellation, persistence after relaunch and regenerating a different session's name without switching chats. It also checks dirty removal refusal, archive and restore. A separate test fails setup, supplies the missing prerequisite, retries, checks the empty chat and review headers stay at the top, and removes the clean worktree.
