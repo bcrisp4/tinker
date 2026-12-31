@@ -5,7 +5,7 @@ final class ConversationTests: XCTestCase {
   func testDirectConsentAndConnectionLoss() throws {
     continueAfterFailure = false
     let app = XCUIApplication()
-    app.launchEnvironment["PI_GUI_EXECUTABLE"] = "/usr/bin/false"
+    app.launchEnvironment["TINKER_PI_EXECUTABLE"] = "/usr/bin/false"
     app.launchArguments = ["-AppleInterfaceStyle", "Light"]
     app.launch()
     defer { app.terminate() }
@@ -44,8 +44,8 @@ final class ConversationTests: XCTestCase {
     let pi = try XCTUnwrap(ProcessInfo.processInfo.environment["PI_EXECUTABLE"])
     XCTAssertTrue(FileManager.default.isExecutableFile(atPath: pi), "Missing Pi at \(pi)")
     let app = XCUIApplication()
-    app.launchEnvironment["PI_GUI_EXECUTABLE"] = pi
-    app.launchEnvironment["PI_GUI_DEMO_HOME"] = root.appending(path: "home").path
+    app.launchEnvironment["TINKER_PI_EXECUTABLE"] = pi
+    app.launchEnvironment["TINKER_DEMO_HOME"] = root.appending(path: "home").path
     app.launch()
     defer { app.terminate() }
     let folder = app.textFields["project"]

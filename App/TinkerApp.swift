@@ -1,11 +1,11 @@
 import SwiftUI
 
 @main
-struct PiGUI: App {
+struct TinkerApp: App {
   @State private var session = Session()
 
   var body: some Scene {
-    Window("Pi", id: "main") {
+    Window("Tinker", id: "main") {
       Group {
         if let project = session.project {
           Chat(session: session, project: project)
@@ -21,18 +21,28 @@ struct PiGUI: App {
       { _ in
         session.end()
       }
-      .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeMainNotification)) {
-        event in
-        guard let window = event.object as? NSWindow, !(window is NSPanel) else { return }
-        window.setAccessibilityLabel("Pi")
-        window.setAccessibilityHelp("Choose a project and chat with Pi")
-        window.contentView?.setAccessibilityLabel("Project and conversation")
-        window.standardWindowButton(.closeButton)?.setAccessibilityLabel("Close")
-        window.standardWindowButton(.miniaturizeButton)?.setAccessibilityLabel("Minimise")
-        window.standardWindowButton(.zoomButton)?.setAccessibilityLabel("Zoom")
-      }
+      .background { WindowAccessibility() }
     }
     .defaultSize(width: 820, height: 620)
+  }
+}
+
+// The window can become main before SwiftUI subscribes to window notifications.
+private struct WindowAccessibility: NSViewRepresentable {
+  func makeNSView(context: Context) -> NSView { LabelView() }
+  func updateNSView(_ view: NSView, context: Context) {}
+
+  private final class LabelView: NSView {
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      guard let window else { return }
+      window.setAccessibilityLabel("Tinker")
+      window.setAccessibilityHelp("Choose a project and chat with Pi")
+      window.contentView?.setAccessibilityLabel("Project and conversation")
+      window.standardWindowButton(.closeButton)?.setAccessibilityLabel("Close")
+      window.standardWindowButton(.miniaturizeButton)?.setAccessibilityLabel("Minimise")
+      window.standardWindowButton(.zoomButton)?.setAccessibilityLabel("Zoom")
+    }
   }
 }
 
@@ -77,7 +87,7 @@ struct Welcome: View {
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: 410, alignment: .leading)
     .onAppear {
-      if let home = session.demoHome, ProcessInfo.processInfo.environment["PI_GUI_PREFILL"] == "1" {
+      if let home = session.demoHome, ProcessInfo.processInfo.environment["TINKER_PREFILL"] == "1" {
         session.path =
           URL(fileURLWithPath: home).deletingLastPathComponent().appending(path: "Demo Project")
           .path

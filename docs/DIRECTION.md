@@ -1,4 +1,4 @@
-# Project direction
+# Tinker project direction
 
 Build a fast, native Mac app for working with agents. Start with coding. Let people describe a workflow once, then keep the resulting views and tools for future sessions.
 

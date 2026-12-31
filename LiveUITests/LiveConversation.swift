@@ -6,8 +6,8 @@ final class LiveConversation: XCTestCase {
   func testDirectChecklist() throws {
     continueAfterFailure = false
     let environment = ProcessInfo.processInfo.environment
-    let path = try XCTUnwrap(environment["PI_GUI_LIVE_PROJECT"])
-    XCTAssertTrue(path.hasPrefix("/private/tmp/pi-gui-live."), "Run with just verify-live")
+    let path = try XCTUnwrap(environment["TINKER_LIVE_PROJECT"])
+    XCTAssertTrue(path.hasPrefix("/private/tmp/tinker-live."), "Run with just verify-live")
     let project = URL(fileURLWithPath: path, isDirectory: true)
     let readme = try String(contentsOf: project.appending(path: "README.md"), encoding: .utf8)
     let reference = try XCTUnwrap(readme.split(whereSeparator: \.isWhitespace).last)
@@ -16,7 +16,7 @@ final class LiveConversation: XCTestCase {
     let pi = try XCTUnwrap(environment["PI_EXECUTABLE"])
     XCTAssertTrue(FileManager.default.isExecutableFile(atPath: pi))
     let app = XCUIApplication()
-    app.launchEnvironment["PI_GUI_EXECUTABLE"] = pi
+    app.launchEnvironment["TINKER_PI_EXECUTABLE"] = pi
     app.launch()
     defer { app.terminate() }
 

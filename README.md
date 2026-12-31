@@ -1,6 +1,6 @@
-# Pi for Mac
+# Tinker
 
-A native SwiftUI client for a single local Pi conversation. Pick a project, send a prompt, watch the reply arrive and stop a run. Closing the window ends the session. Project changes remain on disk.
+Tinker is a native macOS app for working with coding agents. The first version supports one local Pi conversation at a time. Pick a project, send a prompt, watch the reply arrive and stop a run. Closing the window ends the session. Project changes remain on disk.
 
 ## Try it
 

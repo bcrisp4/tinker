@@ -15,7 +15,7 @@ final class Session {
 
   var demoHome: String? {
     #if DEBUG
-      environment["PI_GUI_DEMO_HOME"]
+      environment["TINKER_DEMO_HOME"]
     #else
       nil
     #endif
@@ -33,7 +33,7 @@ final class Session {
       return
     }
     let folder = URL(fileURLWithPath: expanded, isDirectory: true).resolvingSymlinksInPath()
-    let executable = environment["PI_GUI_EXECUTABLE"] ?? "/opt/homebrew/bin/pi"
+    let executable = environment["TINKER_PI_EXECUTABLE"] ?? "/opt/homebrew/bin/pi"
     var child = environment
     child["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (environment["PATH"] ?? "/usr/bin:/bin")
     var extra: [String] = []

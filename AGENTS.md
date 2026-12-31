@@ -1,4 +1,4 @@
-# Pi for Mac
+# Tinker
 
 | Before changing | Read | Reason |
 |---|---|---|

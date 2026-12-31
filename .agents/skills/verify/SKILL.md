@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verify changes to the Pi Mac app before reporting success or committing. Use for runtime, UI, fixture, build and CI changes, or when asked for end-to-end evidence.
+description: Verify changes to Tinker for macOS before reporting success or committing. Use for runtime, UI, fixture, build and CI changes, or when asked for end-to-end evidence.
 ---
 
 1. Read [the evidence guide](../../../docs/verification.md). State what a user should observe and one way the UI could falsely suggest success. Pick an independent observation for that risk.

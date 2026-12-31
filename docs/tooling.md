@@ -14,7 +14,7 @@
 |---|---|
 | `just` | List available recipes. |
 | `just setup` / `just doctor` | Install pinned tools and check the environment, or check only. |
-| `just generate` | Create PiGUI.xcodeproj from project.yml. Change the spec to change the project. |
+| `just generate` | Create Tinker.xcodeproj from project.yml. Change the spec to change the project. |
 | `just build` / `just release` | Compile Debug or Release with warnings as errors and local ad hoc signing. |
 | `just run demo` | Launch the scripted two-prompt scenario in a fresh temporary directory. |
 | `just run` | Launch the project picker with Direct mode available. |

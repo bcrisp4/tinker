@@ -1,4 +1,4 @@
-name: PiGUI
+name: Tinker
 options:
   bundleIdPrefix: io.thecrisp
   deploymentTarget:
@@ -15,7 +15,7 @@ packages:
   Runtime:
     path: Runtime
 targets:
-  PiGUI:
+  Tinker:
     type: application
     platform: macOS
     sources: [App]
@@ -26,43 +26,43 @@ targets:
         product: PiRPC
     settings:
       base:
-        INFOPLIST_KEY_CFBundleDisplayName: Pi
-  PiGUIUITests:
+        INFOPLIST_KEY_CFBundleDisplayName: Tinker
+  TinkerUITests:
     type: bundle.ui-testing
     platform: macOS
     sources: [UITests]
     dependencies:
-      - target: PiGUI
+      - target: Tinker
     settings:
       base:
-        TEST_TARGET_NAME: PiGUI
-  PiGUILiveUITests:
+        TEST_TARGET_NAME: Tinker
+  TinkerLiveUITests:
     type: bundle.ui-testing
     platform: macOS
     sources: [LiveUITests]
     dependencies:
-      - target: PiGUI
+      - target: Tinker
     settings:
       base:
-        TEST_TARGET_NAME: PiGUI
+        TEST_TARGET_NAME: Tinker
 schemes:
-  PiGUI:
+  Tinker:
     build:
       targets:
-        PiGUI: all
-        PiGUIUITests: [test]
+        Tinker: all
+        TinkerUITests: [test]
     test:
       environmentVariables:
         PI_EXECUTABLE: "$(PI_EXECUTABLE)"
-      targets: [PiGUIUITests]
-  PiGUILive:
+      targets: [TinkerUITests]
+  TinkerLive:
     build:
       targets:
-        PiGUI: all
-        PiGUILiveUITests: [test]
+        Tinker: all
+        TinkerLiveUITests: [test]
     test:
       config: Release
       environmentVariables:
         PI_EXECUTABLE: "$(PI_EXECUTABLE)"
-        PI_GUI_LIVE_PROJECT: "$(PI_GUI_LIVE_PROJECT)"
-      targets: [PiGUILiveUITests]
+        TINKER_LIVE_PROJECT: "$(TINKER_LIVE_PROJECT)"
+      targets: [TinkerLiveUITests]
